@@ -35,3 +35,6 @@ JLinkLog.txt
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ===== 小程序自动化工具 =====
+tools/mp-auto/node_modules/

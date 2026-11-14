@@ -43,11 +43,10 @@ function mockRun(emit) {
     const s = state[key];
     if (s.state !== 'moving') return;
     s.pos += s.target > s.pos ? step : -step;
-    if ((s.target > s.pos && s.pos >= s.target) ||
-        (s.target < s.pos && s.pos <= s.target)) {
-      s.pos = s.target;
-      s.state = s.pos >= 100 ? 'open' : 'closed';
-    }
+    // 钳位防越界震荡:越过后必须能收敛到 target 收尾
+    if (s.pos < 0) s.pos = 0;
+    if (s.pos > 100) s.pos = 100;
+    if (s.pos === s.target) s.state = s.pos >= 100 ? 'open' : 'closed';
     emit('state', snapshot());
   }, 200);
   mover('window', 10);
