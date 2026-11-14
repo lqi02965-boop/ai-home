@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI小智 · 全屋智能(浏览器预览版)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0a0f18; color:#e6edf6; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         display:flex; justify-content:center; min-height:100vh; }
+  .phone { width:400px; background:#0d1420; min-height:100vh; padding:20px 16px 40px; }
+  .banner { font-size:11px; color:#fbbf24; background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.35);
+            border-radius:99px; text-align:center; padding:4px 10px; margin-bottom:12px; }
+  .header { display:flex; justify-content:space-between; align-items:center; padding:4px 6px 18px; }
+  .title { font-size:18px; font-weight:700; }
+  .badge { font-size:11px; color:#fbbf24; background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.4);
+           padding:3px 10px; border-radius:99px; }
+  .card { background:#16202e; border-radius:16px; padding:16px; }
+  .sec { font-size:14px; font-weight:600; color:#9fb0c3; margin:18px 4px 10px; }
+  .env-row { display:flex; gap:12px; }
+  .env-card { flex:1; }
+  .env-label { font-size:12px; color:#9fb0c3; }
+  .env-value { margin-top:6px; }
+  .big { font-size:32px; font-weight:700; }
+  .unit { font-size:12px; color:#9fb0c3; margin-left:4px; }
+  .led-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .led-card { text-align:center; cursor:pointer; border:1px solid transparent; transition:.15s; }
+  .led-card.on { border-color:rgba(77,163,255,.55); }
+  .bulb { width:26px; height:26px; margin:4px auto 10px; border-radius:50%; background:#2a3648; transition:.2s; }
+  .bulb-on { background:#ffd166; box-shadow:0 0 20px 6px rgba(255,209,102,.45); }
+  .led-name { font-size:15px; font-weight:600; }
+  .led-state { font-size:12px; margin-top:3px; color:#6d7d90; }
+  .green { color:#34d399; } .dim { color:#6d7d90; }
+  .row2 { display:flex; gap:12px; }
+  .half { flex:1; }
+  .card-title { font-size:14px; font-weight:600; }
+  .card-state { font-size:12px; margin-top:5px; color:#6d7d90; }
+  .btn-row { display:flex; gap:8px; margin-top:14px; }
+  .btn { flex:1; text-align:center; padding:8px 0; border-radius:10px; background:#223042;
+         border:1px solid #2c3b4e; font-size:12px; color:#cfe0f2; cursor:pointer; user-select:none; }
+  .btn:active { opacity:.7; }
+  .btn.active { background:rgba(77,163,255,.16); border-color:#4da3ff; color:#4da3ff; }
+  .bar { margin-top:12px; height:6px; border-radius:6px; background:#24303f; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:#4da3ff; width:0%; transition:.2s; }
+  .fan-card { display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+  .fan-left { display:flex; align-items:center; gap:14px; }
+  .fan-icon { font-size:30px; color:#4da3ff; display:inline-block; }
+  .fan-icon.spin { animation:rot 1.6s linear infinite; }
+  .fan-icon.reverse { animation-direction:reverse; }
+  @keyframes rot { to { transform:rotate(360deg); } }
+  .fan-right { text-align:center; }
+  .switch { width:44px; height:24px; border-radius:99px; background:#2a3648; position:relative; cursor:pointer; transition:.2s; }
+  .switch.on { background:#4da3ff; }
+  .switch i { position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s; }
+  .switch.on i { left:22px; }
+  .btn.small { flex:none; padding:6px 14px; margin-top:8px; }
+  .cam-card { opacity:.75; margin-top:12px; }
+  .footer { margin-top:22px; text-align:center; font-size:11px; color:#55677c; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="banner">浏览器预览版 · 与小程序同款 UI 和模拟逻辑</div>
+  <div class="header">
+    <div class="title">AI小智 · 全屋智能</div>
+    <div class="badge">模拟模式</div>
+  </div>
+
+  <div class="env-row">
+    <div class="card env-card"><div class="env-label">室内温度</div>
+      <div class="env-value"><span class="big" id="temp">--</span><span class="unit">°C</span></div></div>
+    <div class="card env-card"><div class="env-label">室内湿度</div>
+      <div class="env-value"><span class="big" id="humi">--</span><span class="unit">%RH</span></div></div>
+  </div>
+
+  <div class="sec">灯光</div>
+  <div class="led-grid" id="leds"></div>
+
+  <div class="sec">窗与帘</div>
+  <div class="row2">
+    <div class="card half">
+      <div class="card-title">开窗 · 舵机</div>
+      <div class="card-state" id="winState">已关</div>
+      <div class="btn-row">
+        <div class="btn" id="win-open" onclick="cmd({t:'window',v:'open'})">开窗</div>
+        <div class="btn" id="win-close" onclick="cmd({t:'window',v:'close'})">关窗</div>
+      </div>
+    </div>
+    <div class="card half">
+      <div class="card-title">窗帘 · 步进电机</div>
+      <div class="card-state" id="curState">已关 · 0%</div>
+      <div class="bar"><i id="curBar"></i></div>
+      <div class="btn-row">
+        <div class="btn" onclick="cmd({t:'curtain',v:'open'})">开帘</div>
+        <div class="btn" onclick="cmd({t:'curtain',v:'stop'})">暂停</div>
+        <div class="btn" onclick="cmd({t:'curtain',v:'close'})">关帘</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">风扇</div>
+  <div class="card fan-card">
+    <div class="fan-left">
+      <span class="fan-icon" id="fanIcon">✳</span>
+      <div>
+        <div class="card-title">L9110S 直流风扇</div>
+        <div class="card-state" id="fanState">已关</div>
+      </div>
+    </div>
+    <div class="fan-right">
+      <div class="switch" id="fanSwitch" onclick="cmd({t:'fan',v:state.fan.on?0:1})"><i></i></div>
+      <div class="btn small" onclick="cmd({t:'fan_dir',v:state.fan.dir?0:1})">换向</div>
+    </div>
+  </div>
+
+  <div class="sec">门禁影像</div>
+  <div class="card cam-card">
+    <div class="card-title">门外摄像头</div>
+    <div class="card-state">规划中 · 摄像头将挂载 ESP32-S3(小智 AI)节点</div>
+  </div>
+
+  <div class="footer">协议 v1 · 本地模拟设备 · 采样 3s</div>
+</div>
+
+<script>
+// ===== 与 utils/link.js 相同的模拟设备逻辑 =====
+const state = {
+  temp:25.6, humi:58,
+  led:{living:1,kitchen:0,bath:0,bed:1},
+  window:{state:'closed',pos:0,target:0},
+  curtain:{state:'closed',pos:0,target:0},
+  fan:{on:0,dir:1}
+};
+const LED_NAMES = {living:'客厅',kitchen:'厨房',bath:'浴室',bed:'卧室'};
+const WIN = {open:'已开',closed:'已关',moving:'动作中…'};
+const CUR = {open:'已开',closed:'已关',moving:'动作中…',stopped:'已暂停'};
+
+setInterval(()=>{ // 温湿度缓变
+  state.temp = Math.round((state.temp+(Math.random()-.5)*.2)*10)/10;
+  state.humi = Math.min(80,Math.max(30,Math.round(state.humi+(Math.random()-.5)*1.4)));
+  render();
+},3000);
+
+setInterval(()=>{ // 窗/帘动画
+  [['window',10],['curtain',3]].forEach(([k,step])=>{
+    const s=state[k]; if(s.state!=='moving')return;
+    s.pos += s.target>s.pos?step:-step;
+    if((s.target>s.pos&&s.pos>=s.target)||(s.target<s.pos&&s.pos<=s.target)){
+      s.pos=s.target; s.state=s.pos>=100?'open':'closed';
+    }
+  });
+  render();
+},200);
+
+function cmd(c){ // 指令处理
+  switch(c.t){
+    case 'led': state.led[c.room]=c.v?1:0; break;
+    case 'window':
+      if(c.v==='open'||c.v==='close'){state.window.target=c.v==='open'?100:0;state.window.state='moving';}
+      break;
+    case 'curtain':
+      if(c.v==='stop'){ if(state.curtain.state==='moving')state.curtain.state='stopped'; }
+      else if(c.v==='open'||c.v==='close'){
+        state.curtain.target=c.v==='open'?100:0;
+        state.curtain.state = state.curtain.pos===state.curtain.target?(c.v==='open'?'open':'closed'):'moving';
+      }
+      break;
+    case 'fan': state.fan.on=c.v?1:0; break;
+    case 'fan_dir': state.fan.dir=c.v?1:0; break;
+  }
+  render();
+}
+
+function render(){
+  document.getElementById('temp').textContent=state.temp.toFixed(1);
+  document.getElementById('humi').textContent=Math.round(state.humi);
+  document.getElementById('leds').innerHTML=Object.keys(LED_NAMES).map(r=>
+    `<div class="card led-card ${state.led[r]?'on':''}" onclick="cmd({t:'led',room:'${r}',v:state.led.${r}?0:1})">
+       <div class="bulb ${state.led[r]?'bulb-on':''}"></div>
+       <div class="led-name">${LED_NAMES[r]}</div>
+       <div class="led-state ${state.led[r]?'green':'dim'}">${state.led[r]?'已开':'已关'}</div></div>`).join('');
+  document.getElementById('winState').textContent=WIN[state.window.state];
+  document.getElementById('winState').className='card-state '+(state.window.state==='open'?'green':'dim');
+  document.getElementById('win-open').className='btn'+(state.window.state==='open'?' active':'');
+  document.getElementById('win-close').className='btn'+(state.window.state==='closed'?' active':'');
+  document.getElementById('curState').textContent=`${CUR[state.curtain.state]} · ${state.curtain.pos}%`;
+  document.getElementById('curBar').style.width=state.curtain.pos+'%';
+  document.getElementById('fanIcon').className='fan-icon'+(state.fan.on?' spin':'')+(state.fan.dir?'':' reverse');
+  document.getElementById('fanState').textContent=state.fan.on?(state.fan.dir?'运行中 · 正转':'运行中 · 反转'):'已关';
+  document.getElementById('fanState').className='card-state '+(state.fan.on?'green':'dim');
+  document.getElementById('fanSwitch').className='switch'+(state.fan.on?' on':'');
+}
+render();
+</script>
+</body>
+</html>

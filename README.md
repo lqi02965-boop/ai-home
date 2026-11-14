@@ -35,6 +35,7 @@
 |-----------|------|
 | [docs/立项书.md](docs/立项书.md) | **核心文档**:背景、架构、选型、里程碑、风险 |
 | [firmware/](firmware/README.md) | Keil MDK5 工程(待 M1 里程碑创建) |
+| [miniprogram/](miniprogram/README.md) | 小程序端(首版·模拟模式;双击 `miniprogram/preview.html` 浏览器直接预览) |
 | [hardware/](hardware/README.md) | 原理图、PCB、BOM(占位) |
 
 ## 快速开始

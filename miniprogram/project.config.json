@@ -1,0 +1,29 @@
+{
+  "description": "AI小智全屋智能 · 小程序端(首版:模拟模式)",
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "docs" }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "miniprogram",
+  "libVersion": "2.30.2",
+  "appid": "touristappid",
+  "projectname": "aihome-miniprogram",
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}

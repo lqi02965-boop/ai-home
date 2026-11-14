@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "AI小智 · 全屋智能",
+    "navigationBarBackgroundColor": "#0d1420",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0d1420",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

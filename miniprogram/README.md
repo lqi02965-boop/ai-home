@@ -1,0 +1,42 @@
+# AI小智全屋智能 · 小程序端
+
+首版(v0.1):**模拟模式**——内置本地模拟设备,全部控件可操作,温湿度自动缓变;
+云端链路留好适配位,M3 云平台定稿后填配置即接。
+
+## 快速查看
+
+**方式一(最快):** 双击 `preview.html` 用浏览器打开——同款 UI、同款模拟逻辑,直接点。
+
+**方式二(真机/开发者工具):**
+1. 打开「微信开发者工具」→ 导入项目 → 选择本目录(`miniprogram/`)
+2. AppID 用测试号(`project.config.json` 已填 `touristappid`,游客模式即可预览)
+3. 编译运行;真机预览扫码即可(模拟模式不依赖网络)
+
+## 功能对照
+
+| 控件 | 对应设备 | 说明 |
+|------|----------|------|
+| 温/湿度两张卡 | DHT11(F1) | 模拟模式 3s 缓变;真实数据走 state 帧周期上报 |
+| 灯光 ×4 | LED(客厅/厨房/浴室/卧室,F2) | 点卡片开关 |
+| 开窗 · 舵机 | SG90(F3) | 开/关,2s 动画 |
+| 窗帘 · 步进 | 28BYJ-48(F4) | 开帘/暂停/关帘,进度条 |
+| 风扇 | L9110S(F5) | 开关 + 换向,叶片动画指示转向 |
+| 门禁影像 | OV7670(F6) | 占位卡,规划中(挂 ESP32-S3) |
+
+## 接云端(M3 时做)
+
+1. `utils/config.js`:`linkMode: 'cloud'`,填 `wssUrl/username/password`(巴法云/OneNET/自建 EMQX 任一)
+2. `utils/link.js` 的 cloud 分支:按 TODO 实现 `wx.connectSocket` + MQTT over WSS(CONNECT→SUBSCRIBE state→PUBLISH cmd)
+3. STM32 侧按 [PROTOCOL.md](PROTOCOL.md) 实现收发(组包参考植保 mqtt.c)
+
+## 文件结构
+
+```
+miniprogram/
+├── app.js / app.json / app.wxss    # 应用骨架
+├── pages/index/                    # 首页(唯一页,仪表盘)
+├── utils/config.js                 # 连接模式与云端参数
+├── utils/link.js                   # 传输层:mock 模拟设备 + cloud 适配位
+├── PROTOCOL.md                     # 通信协议 v1(小程序↔云端↔STM32)
+└── preview.html                    # 浏览器预览版(与小程序同款逻辑)
+```

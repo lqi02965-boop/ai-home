@@ -1,0 +1,94 @@
+<view class="page">
+
+  <!-- 头部:标题 + 连接模式徽标 -->
+  <view class="header">
+    <view class="title">AI小智 · 全屋智能</view>
+    <view class="badge {{linkMode === 'mock' ? 'badge-mock' : 'badge-cloud'}}">
+      {{linkMode === 'mock' ? '模拟模式' : '云端已连'}}
+    </view>
+  </view>
+
+  <!-- 温湿度 -->
+  <view class="env-row">
+    <view class="card env-card">
+      <view class="env-label">室内温度</view>
+      <view class="env-value">
+        <text class="big">{{temp}}</text>
+        <text class="unit">°C</text>
+      </view>
+    </view>
+    <view class="card env-card">
+      <view class="env-label">室内湿度</view>
+      <view class="env-value">
+        <text class="big">{{humi}}</text>
+        <text class="unit">%RH</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 灯光:客厅/厨房/浴室/卧室 -->
+  <view class="sec-title">灯光</view>
+  <view class="led-grid">
+    <view class="card led-card {{item.on ? 'led-on' : ''}}"
+          wx:for="{{leds}}" wx:key="room"
+          bindtap="onLed" data-room="{{item.room}}">
+      <view class="bulb {{item.on ? 'bulb-on' : ''}}"></view>
+      <view class="led-name">{{item.name}}</view>
+      <view class="led-state {{item.on ? 'green' : 'dim'}}">{{item.on ? '已开' : '已关'}}</view>
+    </view>
+  </view>
+
+  <!-- 窗与帘 -->
+  <view class="sec-title">窗与帘</view>
+  <view class="row2">
+    <view class="card half">
+      <view class="card-title">开窗 · 舵机</view>
+      <view class="card-state {{windowText === '已开' ? 'green' : 'dim'}}">{{windowText}}</view>
+      <view class="btn-row">
+        <view class="btn {{window.state === 'open' ? 'btn-active' : ''}}"
+              bindtap="onWin" data-v="open">开窗</view>
+        <view class="btn {{window.state === 'closed' ? 'btn-active' : ''}}"
+              bindtap="onWin" data-v="close">关窗</view>
+      </view>
+    </view>
+    <view class="card half">
+      <view class="card-title">窗帘 · 步进电机</view>
+      <view class="card-state {{curtainText === '已开' ? 'green' : 'dim'}}">{{curtainText}} · {{curtain.pos}}%</view>
+      <progress class="curtain-bar" percent="{{curtain.pos}}"
+                stroke-width="6" border-radius="6"
+                activeColor="#4da3ff" backgroundColor="#24303f"/>
+      <view class="btn-row">
+        <view class="btn" bindtap="onCurtain" data-v="open">开帘</view>
+        <view class="btn" bindtap="onCurtain" data-v="stop">暂停</view>
+        <view class="btn" bindtap="onCurtain" data-v="close">关帘</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 风扇 -->
+  <view class="sec-title">风扇</view>
+  <view class="card fan-card">
+    <view class="fan-left">
+      <view class="fan-icon {{fan.on ? 'spin' : ''}} {{fan.dir ? '' : 'reverse'}}">✳</view>
+      <view class="fan-info">
+        <view class="card-title">L9110S 直流风扇</view>
+        <view class="card-state {{fan.on ? 'green' : 'dim'}}">
+          {{fan.on ? (fan.dir ? '运行中 · 正转' : '运行中 · 反转') : '已关'}}
+        </view>
+      </view>
+    </view>
+    <view class="fan-right">
+      <switch checked="{{fan.on}}" bindchange="onFan" color="#4da3ff"/>
+      <view class="btn small" bindtap="onFanDir">换向</view>
+    </view>
+  </view>
+
+  <!-- 门禁影像(规划占位) -->
+  <view class="sec-title">门禁影像</view>
+  <view class="card cam-card">
+    <view class="card-title">门外摄像头</view>
+    <view class="card-state dim">规划中 · 摄像头将挂载 ESP32-S3(小智 AI)节点</view>
+  </view>
+
+  <view class="footer">协议 v1 · {{linkMode === 'mock' ? '本地模拟设备' : '云端链路'}} · 采样 3s</view>
+</view>

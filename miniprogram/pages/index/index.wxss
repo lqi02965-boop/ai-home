@@ -1,0 +1,187 @@
+.page {
+  padding: 24rpx 24rpx 60rpx;
+}
+
+/* 头部 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10rpx 8rpx 24rpx;
+}
+.title {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+.badge {
+  font-size: 22rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+}
+.badge-mock {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1rpx solid rgba(251, 191, 36, 0.4);
+}
+.badge-cloud {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1rpx solid rgba(52, 211, 153, 0.4);
+}
+
+/* 温湿度 */
+.env-row {
+  display: flex;
+  gap: 20rpx;
+}
+.env-card {
+  flex: 1;
+}
+.env-label {
+  font-size: 24rpx;
+  color: #9fb0c3;
+}
+.env-value {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: baseline;
+}
+.env-value .big {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #e6edf6;
+}
+.env-value .unit {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #9fb0c3;
+}
+
+/* 灯光 */
+.led-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+.led-card {
+  width: calc(50% - 10rpx);
+  box-sizing: border-box;
+  text-align: center;
+  border: 1rpx solid transparent;
+}
+.led-card.led-on {
+  border-color: rgba(77, 163, 255, 0.55);
+}
+.bulb {
+  width: 52rpx;
+  height: 52rpx;
+  margin: 6rpx auto 14rpx;
+  border-radius: 50%;
+  background: #2a3648;
+}
+.bulb-on {
+  background: #ffd166;
+  box-shadow: 0 0 30rpx 8rpx rgba(255, 209, 102, 0.45);
+}
+.led-name {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.led-state {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+}
+.green { color: #34d399; }
+.dim { color: #6d7d90; }
+
+/* 窗与帘 */
+.row2 {
+  display: flex;
+  gap: 20rpx;
+}
+.half {
+  flex: 1;
+}
+.card-title {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.card-state {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+}
+.btn-row {
+  display: flex;
+  gap: 14rpx;
+  margin-top: 20rpx;
+}
+.btn {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 14rpx;
+  background: #22304200;
+  background: #223042;
+  border: 1rpx solid #2c3b4e;
+  font-size: 24rpx;
+  color: #cfe0f2;
+}
+.btn-active {
+  background: rgba(77, 163, 255, 0.16);
+  border-color: #4da3ff;
+  color: #4da3ff;
+}
+.btn.small {
+  flex: none;
+  padding: 10rpx 24rpx;
+  margin-top: 12rpx;
+}
+.curtain-bar {
+  margin-top: 16rpx;
+  width: 100%;
+}
+
+/* 风扇 */
+.fan-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fan-left {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+}
+.fan-icon {
+  font-size: 56rpx;
+  color: #4da3ff;
+  line-height: 1;
+}
+.spin {
+  animation: rotate 1.6s linear infinite;
+}
+.spin.reverse {
+  animation-direction: reverse;
+}
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.fan-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 摄像头占位 */
+.cam-card {
+  opacity: 0.75;
+}
+
+/* 页脚 */
+.footer {
+  margin-top: 36rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #55677c;
+}
