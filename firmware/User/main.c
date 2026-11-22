@@ -1,6 +1,7 @@
 #include "stm32f10x.h"
 #include "led.h"
 #include "fan.h"
+#include "servo.h"
 #include "delay.h"
 #include "uart.h"
 #include "dht11.h"
@@ -14,12 +15,13 @@
 
 /* ============================================================
  * AI小智全屋智能 · 驱动测试 + M3 网络集成(NET_ENABLE 开关)
- * 驱动:led / delay(DWT) / uart / fan(PWM) / dht11 / esp8266+mqtt(网络)
+ * 驱动:led / delay(DWT) / uart / fan(PWM) / servo(开窗) / dht11 / esp8266+mqtt(网络)
  *
  * NET_ENABLE=0(当前默认):本地驱动测试,无需 ESP8266/WiFi
  *   [test1] 四灯同亮 1s → 同灭 1s
  *   [test2] 风扇正转 50% → 100% → 反转 50% → 停
- *   [test3] 四灯轮流翻转(500ms)+ [test4] 每 2s 读 DHT11
+ *   [test3] 舵机 开窗位 → 关窗位(F3 开窗动作)
+ *   [test4] 四灯轮流翻转(500ms)+ [test5] 每 2s 读 DHT11
  *
  * NET_ENABLE=1(填好 secret_config.h 后):上述业务之上叠加
  *   阻塞组网(WiFi→TCP→MQTT 登录→订阅)→ 下行命令应用
@@ -89,7 +91,16 @@ static void apply_command(const char *p)
     }
     else if (strstr(p, "\"t\":\"window\"") != NULL)
     {
-        uart2_println("[cmd] window received (hardware pending)");
+        if (strstr(p, "\"v\":\"open\"") != NULL)
+        {
+            servo_set_angle(WINDOW_ANGLE_OPEN);
+            uart2_println("[cmd] window open applied");
+        }
+        else if (strstr(p, "\"v\":\"close\"") != NULL)
+        {
+            servo_set_angle(WINDOW_ANGLE_CLOSED);
+            uart2_println("[cmd] window close applied");
+        }
     }
     else if (strstr(p, "\"t\":\"curtain\"") != NULL)
     {
@@ -103,20 +114,34 @@ static void apply_command(const char *p)
 
 /* ---------------- 上报 state 帧(PROTOCOL v1) ----------------
  * temp/humi 用最近一次 DHT11 读数(未读到时为 0)
- * window/curtain 占位 closed(硬件待接);led/fan 用真实状态 */
+ * window 由舵机角度换算:两端点 → open/closed,中间角 → moving(动作中);
+ * curtain 仍占位 closed(步进待接);led/fan 用真实状态 */
 static uint8_t publish_state(const dht11_data_t *d)
 {
     char json[256];
+    uint8_t ang = servo_angle(), wpos = 0;
+    const char *wstate = "moving";
+
+    if (ang <= WINDOW_ANGLE_CLOSED) {
+        wstate = "closed";
+    } else if (ang >= WINDOW_ANGLE_OPEN) {
+        wstate = "open";
+    }
+    if (WINDOW_ANGLE_OPEN > WINDOW_ANGLE_CLOSED) {
+        wpos = (uint8_t)((uint32_t)(ang - WINDOW_ANGLE_CLOSED) * 100u
+                         / (WINDOW_ANGLE_OPEN - WINDOW_ANGLE_CLOSED));
+    }
 
     snprintf(json, sizeof(json),
              "{\"temp\":%u.%u,\"humi\":%u.%u,"
              "\"led\":{\"living\":%u,\"kitchen\":%u,\"bath\":%u,\"bed\":%u},"
-             "\"window\":{\"state\":\"closed\",\"pos\":0},"
+             "\"window\":{\"state\":\"%s\",\"pos\":%u},"
              "\"curtain\":{\"state\":\"closed\",\"pos\":0},"
              "\"fan\":{\"on\":%u,\"dir\":%u,\"pct\":%u}}",
              d->temp_int, d->temp_dec, d->humi_int, d->humi_dec,
              led_state(LED_LIVING), led_state(LED_KITCHEN),
              led_state(LED_BATH), led_state(LED_BED),
+             wstate, wpos,
              (fan_state() == FAN_CW || fan_state() == FAN_CCW) ? 1u : 0u,
              (fan_state() == FAN_CCW) ? 0u : 1u,
              fan_speed_pct());
@@ -145,7 +170,7 @@ static void dht11_report(const dht11_data_t *d)
 {
     char b[4];
 
-    uart2_send("[test4] temp=");
+    uart2_send("[test5] temp=");
     u8_to_str(d->temp_int, b);
     uart2_send(b);
     uart2_send(".");
@@ -175,6 +200,7 @@ int main(void)
     delay_init();       /* 内核 DWT 周期计数延时(v0.7),1µs/tick */
     leds_init();        /* 四路灯:推挽输出,默认高电平(全灭) */
     fan_init();         /* 风扇:PA0 = TIM2_CH1 PWM(AIA),PA1 = 方向线(AIB),默认待机 */
+    servo_init();       /* 舵机:PA6 = TIM3_CH1 50Hz,上电即到关窗位 */
     dht11_init();       /* 温湿度:PB10 开漏输出,外部 4.7kΩ 上拉,释放总线 */
     uart2_init();
     uart2_println("AIHome stm32_driver boot | drivers ready | USART2@115200");
@@ -212,30 +238,38 @@ int main(void)
     fan_set(FAN_OFF);
     uart2_println("[test2] fan stop");
 
-    /* 主循环:测试 3(轮流翻转)+ 测试 4(DHT11)+ 网络业务(NET_ENABLE=1) */
+    /* 测试 3:舵机 开窗位 → 关窗位(SG90 转程 <1s,到位后 PWM 保持) */
+    uart2_println("[test3] servo -> OPEN (window)");
+    servo_set_angle(WINDOW_ANGLE_OPEN);
+    delay_ms(1000);
+    uart2_println("[test3] servo -> CLOSED (window)");
+    servo_set_angle(WINDOW_ANGLE_CLOSED);
+    delay_ms(1000);
+
+    /* 主循环:测试 4(轮流翻转)+ 测试 5(DHT11)+ 网络业务(NET_ENABLE=1) */
     while (1) {
         now = g_sys_ms;
 
-        /* 测试 3:单灯轮流翻转,每 500ms 轮到下一盏 */
+        /* 测试 4:单灯轮流翻转,每 500ms 轮到下一盏 */
         if (now - last_led_ms >= 500) {
             last_led_ms = now;
             led_change(s_seq[i]);
-            uart2_send("[test3] toggle: ");
+            uart2_send("[test4] toggle: ");
             uart2_send(s_names[i]);
             uart2_println("");
             i = (i + 1) % 4;
         }
 
-        /* 测试 4:每 2s 读一次温湿度(手册要求两次读取间隔 ≥1s) */
+        /* 测试 5:每 2s 读一次温湿度(手册要求两次读取间隔 ≥1s) */
         if (now - last_dht_ms >= 2000) {
             last_dht_ms = now;
             err = dht11_read(&d);
             if (err == 0) {
                 dht11_report(&d);
             } else if (err == 1) {
-                uart2_println("[test4] dht11 no response (check wiring / 4.7k pull-up)");
+                uart2_println("[test5] dht11 no response (check wiring / 4.7k pull-up)");
             } else {
-                uart2_println("[test4] dht11 checksum error");
+                uart2_println("[test5] dht11 checksum error");
             }
         }
 

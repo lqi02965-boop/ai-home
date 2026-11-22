@@ -463,6 +463,16 @@
               <FileType>5</FileType>
               <FilePath>..\Driver\mqtt.h</FilePath>
             </File>
+            <File>
+              <FileName>servo.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\servo.c</FilePath>
+            </File>
+            <File>
+              <FileName>servo.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Driver\servo.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
