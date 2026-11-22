@@ -15,6 +15,8 @@
  * 实现方案待定:led.c 暂为空壳,想好怎么写后再补(立项书 §9 登记同步做)
  * ============================================================ */
 
+void leds_init(void);               /* GPIO 配置:推挽输出,默认高电平(全灭) */
+
 #define LED_PORT    GPIOB
 #define Bathroom    GPIO_Pin_3      /* 浴室 PB3 */
 #define Living      GPIO_Pin_4      /* 客厅 PB4 */

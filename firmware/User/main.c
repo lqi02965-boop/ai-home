@@ -1,4 +1,5 @@
 #include "stm32f10x.h"
+#include "led.h"
 #include "delay.h"
 
 /* ============================================================
@@ -46,8 +47,9 @@ static void uart2_send(const char *s)
 int main(void)
 {
     delay_init();       /* TIM2 定时器延时,1µs/tick */
+    leds_init();        /* 四路灯 GPIO:推挽输出,默认高电平(全灭) */
     uart2_init();
-    uart2_send("AIHome stm32_driver boot | USART2@115200 | LED 宏已就位,实现待定\r\n");
+    uart2_send("AIHome stm32_driver boot | USART2@115200 | 4LED GPIO init OK\r\n");
 
     while (1) {
         delay_ms(1000); /* 业务待定:LED 实现方案想好后在此填充 */
