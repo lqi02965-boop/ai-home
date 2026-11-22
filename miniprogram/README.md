@@ -9,8 +9,13 @@
 
 **方式二(真机/开发者工具):**
 1. 打开「微信开发者工具」→ 导入项目 → 选择本目录(`miniprogram/`)
-2. AppID 用测试号(`project.config.json` 已填 `touristappid`,游客模式即可预览)
+2. **AppID 用你自己的**:`project.config.json` 里当前是开发者真实 AppID(`wx05ad83be4a69e41d`),
+   **不是** 游客模式。要在别人机器上跑、或不想暴露自己的 AppID,把该字段改成
+   `"touristappid"`(游客模式,可预览,但**不能配置 request/socket 合法域名**)
 3. 编译运行;真机预览扫码即可(模拟模式不依赖网络)
+
+> ⚠️ 这个区别在 M3 接云时是关键:**游客模式配不了合法域名**,云端链路必须用真实 AppID
+> (个人主体小程序即可,需在「开发管理 → 服务器域名」加 socket/request 白名单)。
 
 ## 功能对照
 

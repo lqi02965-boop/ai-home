@@ -25,6 +25,11 @@ Page({
     this.applyState(info.state);
   },
 
+  // 页面销毁时清理模拟器定时器,避免离开页面后仍在跑
+  onUnload() {
+    link.destroy();
+  },
+
   // 状态帧 → 页面数据
   applyState(s) {
     this.setData({

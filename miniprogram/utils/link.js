@@ -19,38 +19,52 @@ const state = {
   temp: 25.6,
   humi: 58,
   led: { living: 1, kitchen: 0, bath: 0, bed: 1 },   // 客厅/厨房/浴室/卧室
-  window: { state: 'closed', pos: 0 },               // state: open|closed|moving
-  curtain: { state: 'closed', pos: 0 },              // state: open|closed|moving|stopped
+  window: { state: 'closed', pos: 0, target: 0 },    // state: open|closed|moving
+  curtain: { state: 'closed', pos: 0, target: 0 },   // state: open|closed|moving|stopped
   fan: { on: 0, dir: 1 }                             // dir: 1=正转 0=反转
 };
 
 function snapshot() {
-  return JSON.parse(JSON.stringify(state));
+  const s = JSON.parse(JSON.stringify(state));
+  // target 是模拟器内部字段,不属于 PROTOCOL v1 的 state 帧,不对外暴露
+  delete s.window.target;
+  delete s.curtain.target;
+  return s;
 }
 
 // ---------- mock 设备 ----------
-function mockRun(emit) {
+const timers = [];   // 页面销毁时统一清理,避免定时器在 onUnload 后继续跑
+
+function mockRun(ev) {
   // 温湿度缓变,3s 一跳
-  setInterval(() => {
+  timers.push(setInterval(() => {
     state.temp = Math.round((state.temp + (Math.random() - 0.5) * 0.2) * 10) / 10;
     state.humi = Math.min(80, Math.max(30,
       Math.round(state.humi + (Math.random() - 0.5) * 1.4)));
-    emit('state', snapshot());
-  }, 3000);
+    ev.emit('state', snapshot());
+  }, 3000));
 
   // 窗/帘位置动画:200ms 一格,帘 3%/格(全程约 7s),窗 10%/格(约 2s,舵机快)
-  const mover = (key, step) => setInterval(() => {
+  const mover = (key, step) => timers.push(setInterval(() => {
     const s = state[key];
     if (s.state !== 'moving') return;
-    s.pos += s.target > s.pos ? step : -step;
-    // 钳位防越界震荡:越过后必须能收敛到 target 收尾
-    if (s.pos < 0) s.pos = 0;
-    if (s.pos > 100) s.pos = 100;
-    if (s.pos === s.target) s.state = s.pos >= 100 ? 'open' : 'closed';
-    emit('state', snapshot());
-  }, 200);
+    const dir = s.target > s.pos ? 1 : -1;
+    s.pos += dir * step;
+    // 过冲即收敛到 target(step 大于剩余距离时不能靠 === 判等)
+    if (dir > 0 ? s.pos >= s.target : s.pos <= s.target) {
+      s.pos = s.target;
+      s.state = s.pos >= 100 ? 'open' : 'closed';
+    }
+    ev.emit('state', snapshot());
+  }, 200));
   mover('window', 10);
   mover('curtain', 3);
+}
+
+// 清理:页面 onUnload 时调用,避免定时器在页面销毁后继续跑
+function destroy() {
+  while (timers.length) clearInterval(timers.pop());
+  handlers = null;
 }
 
 // ---------- 对外接口 ----------
@@ -58,6 +72,9 @@ let mode = 'mock';
 let handlers = null;
 
 function init(onState) {
+  // 重复 init(页面重建)先清掉旧定时器,避免多份动画并行
+  destroy();
+
   const ev = emitter();
   ev.on('state', onState);
 
@@ -80,12 +97,16 @@ function send(cmd) {
   if (!handlers) return { ok: 0, err: 'not-init' };
   switch (cmd.t) {
     case 'led':
+      if (!(cmd.room in state.led)) return { ok: 0, err: 'bad-room' };
       state.led[cmd.room] = cmd.v ? 1 : 0;
       break;
     case 'window':
       if (cmd.v === 'open' || cmd.v === 'close') {
         state.window.target = cmd.v === 'open' ? 100 : 0;
-        state.window.state = 'moving';
+        // 已在目标位则不动,直接置终态(避免 0 位移却报 moving)
+        state.window.state = state.window.pos === state.window.target
+          ? (state.window.pos >= 100 ? 'open' : 'closed')
+          : 'moving';
       }
       break;
     case 'curtain':
@@ -118,4 +139,4 @@ function send(cmd) {
 
 function getMode() { return mode; }
 
-module.exports = { init, send, getMode };
+module.exports = { init, send, getMode, destroy };

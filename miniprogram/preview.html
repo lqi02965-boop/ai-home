@@ -144,9 +144,13 @@ setInterval(()=>{ // 温湿度缓变
 setInterval(()=>{ // 窗/帘动画
   [['window',10],['curtain',3]].forEach(([k,step])=>{
     const s=state[k]; if(s.state!=='moving')return;
-    s.pos += s.target>s.pos?step:-step;
-    if(s.pos<0)s.pos=0; if(s.pos>100)s.pos=100;   // 钳位防越界震荡
-    if(s.pos===s.target){ s.state=s.pos>=100?'open':'closed'; }
+    const dir = s.target>s.pos?1:-1;
+    s.pos += dir*step;
+    // 过冲即收敛(step 可能大于剩余距离,不能靠 === 判等)
+    if(dir>0 ? s.pos>=s.target : s.pos<=s.target){
+      s.pos = s.target;
+      s.state = s.pos>=100?'open':'closed';
+    }
   });
   render();
 },200);
@@ -155,7 +159,11 @@ function cmd(c){ // 指令处理
   switch(c.t){
     case 'led': state.led[c.room]=c.v?1:0; break;
     case 'window':
-      if(c.v==='open'||c.v==='close'){state.window.target=c.v==='open'?100:0;state.window.state='moving';}
+      if(c.v==='open'||c.v==='close'){
+        state.window.target=c.v==='open'?100:0;
+        state.window.state = state.window.pos===state.window.target
+          ? (state.window.pos>=100?'open':'closed') : 'moving';
+      }
       break;
     case 'curtain':
       if(c.v==='stop'){ if(state.curtain.state==='moving')state.curtain.state='stopped'; }
