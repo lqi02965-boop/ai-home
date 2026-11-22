@@ -414,11 +414,6 @@
               <FilePath>..\Driver\delay.h</FilePath>
             </File>
             <File>
-              <FileName>uart.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Driver\uart.c</FilePath>
-            </File>
-            <File>
               <FileName>fan.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Driver\fan.c</FilePath>
