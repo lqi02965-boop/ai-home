@@ -4,7 +4,7 @@
 
 /* ============================================================
  * AI小智全屋智能 · M1:驱动分层后的 main,只留业务流程
- * led/delay 见 Hardware/(TIM2 定时器延时,1µs/tick)
+ * led/delay 见 Driver/(TIM2 定时器延时,1µs/tick)
  * uart2 暂留 main(调试设施),M2 视需要再抽 uart.c
  * ============================================================ */
 
@@ -52,9 +52,7 @@ int main(void)
     uart2_send("AIHome stm32_driver boot | TIM2 delay | USART2@115200\r\n");
 
     while (1) {
-        led_on();
-        delay_ms(500);
-        led_off();
-        delay_ms(500);
+        led_change();   /* 灯亮↔灭翻转 */
+        delay_ms(500);  /* 1Hz 心跳节奏 */
     }
 }

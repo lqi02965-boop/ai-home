@@ -18,7 +18,7 @@ void led_init(void)
 void led_on(void)  { GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_RESET); }
 void led_off(void) { GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_SET); }
 
-void led_toggle(void)
+void led_change(void)
 {
-    GPIOC->ODR ^= GPIO_Pin_13;
+    GPIOC->ODR ^= GPIO_Pin_13;   /* ODR 异或掩码:只翻 bit13,亮↔灭取反 */
 }
