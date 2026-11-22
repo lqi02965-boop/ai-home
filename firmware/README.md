@@ -8,7 +8,7 @@
 ```
 firmware/
 ├── User/        main.c:led_change 测试程序(整组/轮流翻转,串口打印步骤)
-├── Driver/      led.c(四路灯宏)/ delay.c(TIM2)/ uart.c(调试串口);M2 续:servo/stepper/fan/dht11/esp8266/mqtt
+├── Driver/      led / delay(DWT) / fan(PWM 调速) / servo(开窗) / stepper(窗帘 28BYJ-48,非阻塞步进引擎) / uart / dht11 / esp8266 / mqtt
 ├── System/      stm32f10x_conf.h(assert_param + 按需包含外设头)
 ├── Lib/
 │   ├── inc/     标准库头文件(芯片/CMSIS 头由 DFP 包经 RTE 提供)

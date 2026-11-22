@@ -424,6 +424,16 @@
               <FilePath>..\Driver\fan.h</FilePath>
             </File>
             <File>
+              <FileName>stepper.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\stepper.c</FilePath>
+            </File>
+            <File>
+              <FileName>stepper.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Driver\stepper.h</FilePath>
+            </File>
+            <File>
               <FileName>uart.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Driver\uart.c</FilePath>

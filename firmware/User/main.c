@@ -2,6 +2,7 @@
 #include "led.h"
 #include "fan.h"
 #include "servo.h"
+#include "stepper.h"
 #include "delay.h"
 #include "uart.h"
 #include "dht11.h"
@@ -15,12 +16,13 @@
 
 /* ============================================================
  * AI小智全屋智能 · 驱动测试 + M3 网络集成(NET_ENABLE 开关)
- * 驱动:led / delay(DWT) / uart / fan(PWM) / servo(开窗) / dht11 / esp8266+mqtt(网络)
+ * 驱动:led / delay(DWT) / uart / fan(PWM) / servo(开窗) / stepper(窗帘) / dht11 / esp8266+mqtt(网络)
  *
  * NET_ENABLE=0(当前默认):本地驱动测试,无需 ESP8266/WiFi
  *   [test1] 四灯同亮 1s → 同灭 1s
  *   [test2] 风扇正转 50% → 100% → 反转 50% → 停
  *   [test3] 舵机 开窗位 → 关窗位(F3 开窗动作)
+ *   [test6] 窗帘步进 开帘到100% → 到位自动回关(非阻塞引擎,验证正反序)
  *   [test4] 四灯轮流翻转(500ms)+ [test5] 每 2s 读 DHT11
  *
  * NET_ENABLE=1(填好 secret_config.h 后):上述业务之上叠加
@@ -104,7 +106,21 @@ static void apply_command(const char *p)
     }
     else if (strstr(p, "\"t\":\"curtain\"") != NULL)
     {
-        uart2_println("[cmd] curtain received (hardware pending)");
+        if (strstr(p, "\"v\":\"open\"") != NULL)
+        {
+            stepper_cmd(STEPPER_OPEN);
+            uart2_println("[cmd] curtain open applied");
+        }
+        else if (strstr(p, "\"v\":\"close\"") != NULL)
+        {
+            stepper_cmd(STEPPER_CLOSE);
+            uart2_println("[cmd] curtain close applied");
+        }
+        else if (strstr(p, "\"v\":\"stop\"") != NULL)
+        {
+            stepper_cmd(STEPPER_STOPPED);
+            uart2_println("[cmd] curtain stop applied");
+        }
     }
     else if (strstr(p, "\"t\":\"report\"") != NULL)
     {
@@ -115,12 +131,13 @@ static void apply_command(const char *p)
 /* ---------------- 上报 state 帧(PROTOCOL v1) ----------------
  * temp/humi 用最近一次 DHT11 读数(未读到时为 0)
  * window 由舵机角度换算:两端点 → open/closed,中间角 → moving(动作中);
- * curtain 仍占位 closed(步进待接);led/fan 用真实状态 */
+ * curtain 由步进行程换算:行进中 → moving,两端点 → open/closed,中途暂停 → stopped;
+ * led/fan 用真实状态 */
 static uint8_t publish_state(const dht11_data_t *d)
 {
     char json[256];
-    uint8_t ang = servo_angle(), wpos = 0;
-    const char *wstate = "moving";
+    uint8_t ang = servo_angle(), wpos = 0, cpos = stepper_pos_pct();
+    const char *wstate = "moving", *cstate = "stopped";
 
     if (ang <= WINDOW_ANGLE_CLOSED) {
         wstate = "closed";
@@ -131,17 +148,24 @@ static uint8_t publish_state(const dht11_data_t *d)
         wpos = (uint8_t)((uint32_t)(ang - WINDOW_ANGLE_CLOSED) * 100u
                          / (WINDOW_ANGLE_OPEN - WINDOW_ANGLE_CLOSED));
     }
+    if (stepper_busy()) {
+        cstate = "moving";
+    } else if (cpos >= 100) {
+        cstate = "open";
+    } else if (cpos == 0) {
+        cstate = "closed";
+    }
 
     snprintf(json, sizeof(json),
              "{\"temp\":%u.%u,\"humi\":%u.%u,"
              "\"led\":{\"living\":%u,\"kitchen\":%u,\"bath\":%u,\"bed\":%u},"
              "\"window\":{\"state\":\"%s\",\"pos\":%u},"
-             "\"curtain\":{\"state\":\"closed\",\"pos\":0},"
+             "\"curtain\":{\"state\":\"%s\",\"pos\":%u},"
              "\"fan\":{\"on\":%u,\"dir\":%u,\"pct\":%u}}",
              d->temp_int, d->temp_dec, d->humi_int, d->humi_dec,
              led_state(LED_LIVING), led_state(LED_KITCHEN),
              led_state(LED_BATH), led_state(LED_BED),
-             wstate, wpos,
+             wstate, wpos, cstate, cpos,
              (fan_state() == FAN_CW || fan_state() == FAN_CCW) ? 1u : 0u,
              (fan_state() == FAN_CCW) ? 0u : 1u,
              fan_speed_pct());
@@ -170,7 +194,7 @@ static void dht11_report(const dht11_data_t *d)
 {
     char b[4];
 
-    uart2_send("[test5] temp=");
+    uart2_send("[test4] temp=");
     u8_to_str(d->temp_int, b);
     uart2_send(b);
     uart2_send(".");
@@ -187,7 +211,7 @@ static void dht11_report(const dht11_data_t *d)
 
 int main(void)
 {
-    uint8_t i = 0, err;
+    uint8_t i = 0, err, curtain_busy_prev = 0;
     dht11_data_t d;
     uint32_t now, last_led_ms = 0, last_dht_ms = 0;
 #if NET_ENABLE
@@ -201,6 +225,7 @@ int main(void)
     leds_init();        /* 四路灯:推挽输出,默认高电平(全灭) */
     fan_init();         /* 风扇:PA0 = TIM2_CH1 PWM(AIA),PA1 = 方向线(AIB),默认待机 */
     servo_init();       /* 舵机:PA6 = TIM3_CH1 50Hz,上电即到关窗位 */
+    stepper_init();     /* 窗帘:PB12~15 = ULN2003 IN1~IN4,断相,位置=0(关死) */
     dht11_init();       /* 温湿度:PB10 开漏输出,外部 4.7kΩ 上拉,释放总线 */
     uart2_init();
     uart2_println("AIHome stm32_driver boot | drivers ready | USART2@115200");
@@ -246,9 +271,33 @@ int main(void)
     servo_set_angle(WINDOW_ANGLE_CLOSED);
     delay_ms(1000);
 
-    /* 主循环:测试 4(轮流翻转)+ 测试 5(DHT11)+ 网络业务(NET_ENABLE=1) */
+#if !NET_ENABLE
+    /* 测试 6:窗帘步进演示(仅本地模式):上电开帘到 100%,到位自动回关,
+     * 验证正反序时序与断相保持;NET 模式下复位不自动动作窗帘 */
+    stepper_cmd(STEPPER_OPEN);
+    uart2_println("[test6] curtain opening -> 100% ...");
+#endif
+
+    /* 主循环:测试 4(轮流翻转)+ 测试 5(DHT11)+ 窗帘步进引擎 + 网络业务(NET_ENABLE=1) */
     while (1) {
         now = g_sys_ms;
+
+        /* 窗帘步进引擎(两模式共用):到拍走拍,到位自动断相 */
+        stepper_tick();
+        if (curtain_busy_prev && !stepper_busy())
+        {
+#if !NET_ENABLE
+            if (stepper_pos_pct() >= 100) {
+                stepper_cmd(STEPPER_CLOSE);
+                uart2_println("[test6] opened 100%, auto closing -> 0%");
+            } else {
+                uart2_println("[test6] closed 0%, curtain demo done");
+            }
+#else
+            uart2_println("[curtain] stopped");
+#endif
+        }
+        curtain_busy_prev = stepper_busy();
 
         /* 测试 4:单灯轮流翻转,每 500ms 轮到下一盏 */
         if (now - last_led_ms >= 500) {
