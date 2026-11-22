@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_MD,USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\User;..\System;..\Hardware;..\Lib\inc</IncludePath>
+              <IncludePath>..\User;..\System;..\Driver;..\Lib\inc</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -391,32 +391,32 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>Hardware</GroupName>
+          <GroupName>Driver</GroupName>
           <Files>
             <File>
               <FileName>led.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Hardware\led.c</FilePath>
+              <FilePath>..\Driver\led.c</FilePath>
             </File>
             <File>
               <FileName>led.h</FileName>
               <FileType>5</FileType>
-              <FilePath>..\Hardware\led.h</FilePath>
+              <FilePath>..\Driver\led.h</FilePath>
             </File>
             <File>
               <FileName>delay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Hardware\delay.c</FilePath>
+              <FilePath>..\Driver\delay.c</FilePath>
             </File>
             <File>
               <FileName>delay.h</FileName>
               <FileType>5</FileType>
-              <FilePath>..\Hardware\delay.h</FilePath>
+              <FilePath>..\Driver\delay.h</FilePath>
             </File>
           </Files>
         </Group>
         <Group>
-          <GroupName>System</GroupName>
+          <GroupName>system</GroupName>
           <Files>
             <File>
               <FileName>stm32f10x_conf.h</FileName>

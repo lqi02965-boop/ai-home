@@ -8,7 +8,7 @@
 ```
 firmware/
 ├── User/        main.c:M1 程序(PC13 闪灯 + USART2@115200 打印 boot 信息)
-├── Hardware/    外设驱动(M2 起:servo/stepper/fan/dht11/esp8266/mqtt)
+├── Driver/    外设驱动(M2 起:servo/stepper/fan/dht11/esp8266/mqtt)
 ├── System/      stm32f10x_conf.h(assert_param + 按需包含外设头)
 ├── Lib/
 │   ├── inc/     标准库头文件(芯片/CMSIS 头由 DFP 包经 RTE 提供)
