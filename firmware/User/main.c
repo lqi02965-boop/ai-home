@@ -18,7 +18,7 @@ static void uart2_init(void)
 
     gpio.GPIO_Pin   = GPIO_Pin_2;             /* PA2 TX:复用推挽 */
     gpio.GPIO_Mode  = GPIO_Mode_AF_PP;
-    gpio.GPIO_Speed = GPIO_Speed_50MHz;
+    gpio.GPIO_Speed = GPIO_Speed_2MHz;        /* 压摆率按"够用的最低档":115200 位宽 8.7µs,2MHz 边沿绰绰有余,还降 EMI */
     GPIO_Init(GPIOA, &gpio);
 
     gpio.GPIO_Pin   = GPIO_Pin_3;             /* PA3 RX:浮空输入 */
