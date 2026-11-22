@@ -1,34 +1,12 @@
 #include "stm32f10x.h"
+#include "led.h"
+#include "delay.h"
 
 /* ============================================================
- * AI小智全屋智能 · M1 固件:PC13 板载灯闪烁 + USART2 打印 boot 信息
- * 主频 72MHz(HSE 8MHz × 9,RTE system_stm32f10x.c 默认配置)
- * 串口:USART2 TX=PA2 RX=PA3,115200-8-N-1
+ * AI小智全屋智能 · M1:驱动分层后的 main,只留业务流程
+ * led/delay 见 Hardware/(TIM2 定时器延时,1µs/tick)
+ * uart2 暂留 main(调试设施),M2 视需要再抽 uart.c
  * ============================================================ */
-
-/* SysTick 轮询延时:72MHz 下 72000 tick = 1ms */
-static void delay_ms(volatile uint32_t ms)
-{
-    SysTick->LOAD = 72000 - 1;
-    SysTick->VAL  = 0;
-    SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_ENABLE_Msk;
-    while (ms--) {
-        while (!(SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk)) { }
-    }
-    SysTick->CTRL = 0;
-}
-
-static void led_init(void)
-{
-    GPIO_InitTypeDef gpio;
-
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE);
-
-    gpio.GPIO_Pin   = GPIO_Pin_13;            /* PC13 板载 LED,低电平亮 */
-    gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
-    gpio.GPIO_Speed = GPIO_Speed_2MHz;
-    GPIO_Init(GPIOC, &gpio);
-}
 
 static void uart2_init(void)
 {
@@ -68,14 +46,15 @@ static void uart2_send(const char *s)
 
 int main(void)
 {
+    delay_init();       /* TIM2 定时器延时,1µs/tick */
     led_init();
     uart2_init();
-    uart2_send("AIHome stm32_driver boot | 72MHz | USART2@115200\r\n");
+    uart2_send("AIHome stm32_driver boot | TIM2 delay | USART2@115200\r\n");
 
     while (1) {
-        GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_RESET);   /* 亮 */
+        led_on();
         delay_ms(500);
-        GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_SET);     /* 灭 */
+        led_off();
         delay_ms(500);
     }
 }
