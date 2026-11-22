@@ -80,15 +80,14 @@
   color: #4da3ff;
 }
 
-/* 灯光 */
+/* 灯光:Grid 两列(flex+calc 在真机因子像素舍入会挤成单列,Grid 无此问题) */
 .led-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 20rpx;
 }
 
 .led-card {
-  width: calc(50% - 10rpx);
   box-sizing: border-box;
   text-align: center;
   border: 1rpx solid transparent;
