@@ -57,9 +57,9 @@ int main(void)
         /* 跑马灯演示:四路依次点亮,接线后每一路都可肉眼验证 */
         for (i = 0; i < LED_NUM; i++) {
             for (j = 0; j < LED_NUM; j++) {
-                led_off((led_id_e)j);
+                led_off(j);
             }
-            led_on((led_id_e)i);
+            led_on(i);
             delay_ms(300);
         }
     }

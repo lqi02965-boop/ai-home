@@ -3,7 +3,7 @@
 /* ============================================================
  * 四路灯配置表:端口 / 掩码 / 高电平是否点亮
  * 接线约定:PB3~PB5 → 220Ω → LED → GND(写 1 亮);PC13 板载固定低亮
- * 新增/改灯只动这张表,接口不动
+ * 新增/改灯只动这张表和 led.h 的 ID 宏,接口不动
  * ============================================================ */
 typedef struct {
     GPIO_TypeDef *port;
@@ -18,7 +18,7 @@ static const led_cfg_t s_leds[LED_NUM] = {
     [LED_BED]     = { GPIOC, GPIO_Pin_13, 0 },   /* 板载:低电平亮 */
 };
 
-/* 状态镜像:PB3~5 混合极性后 ODR 异或不再通用,改用镜像 + WriteBit,顺便供上报 */
+/* 状态镜像:PB3~5 混合极性后 ODR 异或不通用,改用镜像 + WriteBit,顺便供上报 */
 static uint8_t s_state[LED_NUM];
 
 /* ============================================================
@@ -51,11 +51,11 @@ void leds_init(void)
         gpio.GPIO_Pin = s_leds[i].pin;
         GPIO_Init(s_leds[i].port, &gpio);
         s_state[i] = 0;
-        led_off((led_id_e)i);             /* 默认全灭 */
+        led_off(i);                       /* 默认全灭 */
     }
 }
 
-void led_on(led_id_e id)
+void led_on(uint8_t id)
 {
     if (id >= LED_NUM) return;
     GPIO_WriteBit(s_leds[id].port, s_leds[id].pin,
@@ -63,7 +63,7 @@ void led_on(led_id_e id)
     s_state[id] = 1;
 }
 
-void led_off(led_id_e id)
+void led_off(uint8_t id)
 {
     if (id >= LED_NUM) return;
     GPIO_WriteBit(s_leds[id].port, s_leds[id].pin,
@@ -71,14 +71,14 @@ void led_off(led_id_e id)
     s_state[id] = 0;
 }
 
-void led_change(led_id_e id)
+void led_change(uint8_t id)
 {
     if (id >= LED_NUM) return;
     if (s_state[id]) led_off(id);
     else             led_on(id);
 }
 
-uint8_t led_state(led_id_e id)
+uint8_t led_state(uint8_t id)
 {
     return (id < LED_NUM) ? s_state[id] : 0;
 }
