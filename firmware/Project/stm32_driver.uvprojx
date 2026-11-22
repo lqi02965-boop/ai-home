@@ -419,6 +419,21 @@
               <FilePath>..\Driver\uart.c</FilePath>
             </File>
             <File>
+              <FileName>fan.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\fan.c</FilePath>
+            </File>
+            <File>
+              <FileName>fan.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Driver\fan.h</FilePath>
+            </File>
+            <File>
+              <FileName>uart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\uart.c</FilePath>
+            </File>
+            <File>
               <FileName>uart.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Driver\uart.h</FilePath>
