@@ -1,7 +1,6 @@
 # ===== Keil MDK 编译产物 =====
 Objects/
 Listings/
-RTE/
 DebugConfig/
 *.uvguix.*
 *.uvgui.*
@@ -38,3 +37,6 @@ Desktop.ini
 
 # ===== 小程序自动化工具 =====
 tools/mp-auto/node_modules/
+
+# ===== Keil 命令行构建 =====
+build.log
