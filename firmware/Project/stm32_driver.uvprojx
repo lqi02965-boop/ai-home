@@ -413,6 +413,16 @@
               <FileType>5</FileType>
               <FilePath>..\Driver\delay.h</FilePath>
             </File>
+            <File>
+              <FileName>uart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\uart.c</FilePath>
+            </File>
+            <File>
+              <FileName>uart.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Driver\uart.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
