@@ -55,6 +55,12 @@
   .switch.on i { left:22px; }
   .btn.small { flex:none; padding:6px 14px; margin-top:8px; }
   .cam-card { opacity:.75; margin-top:12px; }
+  .vent-card { border:1px solid transparent; }
+  .vent-card.vent-active { border-color:rgba(77,163,255,.55); }
+  .vent-main { display:flex; align-items:center; gap:14px; }
+  .vent-icon { font-size:26px; line-height:1; }
+  .vent-btn { margin-top:12px; background:rgba(77,163,255,.16); border-color:#4da3ff;
+              color:#4da3ff; display:none; }
   .footer { margin-top:22px; text-align:center; font-size:11px; color:#55677c; }
 </style>
 </head>
@@ -71,6 +77,18 @@
       <div class="env-value"><span class="big" id="temp">--</span><span class="unit">°C</span></div></div>
     <div class="card env-card"><div class="env-label">室内湿度</div>
       <div class="env-value"><span class="big" id="humi">--</span><span class="unit">%RH</span></div></div>
+  </div>
+
+  <div class="sec">通风建议</div>
+  <div class="card vent-card" id="ventCard">
+    <div class="vent-main">
+      <span class="vent-icon" id="ventIcon">🛰</span>
+      <div>
+        <div class="card-title" id="ventTitle">--</div>
+        <div class="card-state" id="ventDetail">--</div>
+      </div>
+    </div>
+    <div class="btn vent-btn" id="ventBtn" onclick="ventApply()">一键执行</div>
   </div>
 
   <div class="sec">灯光</div>
@@ -129,7 +147,7 @@ const state = {
   led:{living:1,kitchen:0,bath:0,bed:1},
   window:{state:'closed',pos:0,target:0},
   curtain:{state:'closed',pos:0,target:0},
-  fan:{on:0,dir:1}
+  fan:{on:0,dir:1,speed:60}
 };
 const LED_NAMES = {living:'客厅',kitchen:'厨房',bath:'浴室',bed:'卧室'};
 const WIN = {open:'已开',closed:'已关',moving:'动作中…'};
@@ -172,10 +190,36 @@ function cmd(c){ // 指令处理
         state.curtain.state = state.curtain.pos===state.curtain.target?(c.v==='open'?'open':'closed'):'moving';
       }
       break;
-    case 'fan': state.fan.on=c.v?1:0; break;
+    case 'fan': state.fan.on=c.v?1:0;
+      if(c.v && !state.fan.speed) state.fan.speed=60; break;
     case 'fan_dir': state.fan.dir=c.v?1:0; break;
+    case 'fan_speed': // 0~100 PWM 占空比,0 即关(与固件/小程序 mock 语义一致)
+      state.fan.speed=Math.min(100,Math.max(0,c.v|0));
+      state.fan.on=state.fan.speed>0?1:0; break;
   }
   render();
+}
+
+// ===== 通风建议(F8 首片,与 utils/advisor.js 同逻辑) =====
+const FAN_STRONG=100, FAN_MID=60, FAN_SOFT=30;
+function openAdv(detail,winState,fanSpeed){
+  return {level:'open',icon:'🌀',title:'建议开窗通风',detail,
+          action:{fanSpeed,openWindow:winState!=='open'}};
+}
+function advise(t,h,winState){
+  if(!isFinite(t)||!isFinite(h)||(t===0&&h===0))
+    return {level:'none',icon:'🛰',title:'暂无环境数据',detail:'等待温湿度采样…',action:null};
+  if(t>=28||h>=80) return openAdv(`当前 ${t}°C / ${h}%RH,闷热潮湿,建议强通风`,winState,FAN_STRONG);
+  if(t>=26||h>=70) return openAdv(`当前 ${t}°C / ${h}%RH,偏热或偏湿,建议换气`,winState,FAN_MID);
+  if(t<15) return {level:'info',icon:'❄',title:'低温时段 · 建议关窗保温',detail:`当前 ${t}°C,开窗散热得不偿失`,action:null};
+  if(t>=18) return {level:'info',icon:'🍃',title:'环境舒适 · 暂无需通风',detail:`当前 ${t}°C / ${h}%RH,保持即可`,action:null};
+  return openAdv(`当前 ${t}°C,略凉,可短时换气`,winState,FAN_SOFT);
+}
+let ventAction=null;
+function ventApply(){ // 用户确认后自动执行:开窗(若未开)+ 风扇建议转速
+  if(!ventAction)return;
+  if(ventAction.openWindow)cmd({t:'window',v:'open'});
+  cmd({t:'fan_speed',v:ventAction.fanSpeed});
 }
 
 function render(){
@@ -193,9 +237,20 @@ function render(){
   document.getElementById('curState').textContent=`${CUR[state.curtain.state]} · ${state.curtain.pos}%`;
   document.getElementById('curBar').style.width=state.curtain.pos+'%';
   document.getElementById('fanIcon').className='fan-icon'+(state.fan.on?' spin':'')+(state.fan.dir?'':' reverse');
-  document.getElementById('fanState').textContent=state.fan.on?(state.fan.dir?'运行中 · 正转':'运行中 · 反转'):'已关';
+  document.getElementById('fanState').textContent=state.fan.on?((state.fan.dir?'运行中 · 正转':'运行中 · 反转')+' · '+state.fan.speed+'%'):'已关';
   document.getElementById('fanState').className='card-state '+(state.fan.on?'green':'dim');
   document.getElementById('fanSwitch').className='switch'+(state.fan.on?' on':'');
+  const adv=advise(state.temp,state.humi,state.window.state);
+  ventAction=adv.action;
+  document.getElementById('ventIcon').textContent=adv.icon;
+  document.getElementById('ventTitle').textContent=adv.title;
+  const vd=document.getElementById('ventDetail');
+  vd.textContent=adv.detail;
+  vd.className='card-state '+(adv.level==='open'?'green':'dim');
+  document.getElementById('ventCard').className='card vent-card'+(adv.level==='open'?' vent-active':'');
+  const vb=document.getElementById('ventBtn');
+  vb.style.display=adv.action?'block':'none';
+  if(adv.action)vb.textContent=`一键执行 · ${adv.action.openWindow?'开窗 + ':''}风扇 ${adv.action.fanSpeed}%`;
 }
 render();
 </script>

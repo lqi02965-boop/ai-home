@@ -1,6 +1,7 @@
 // 首页:全设备控制 + 温湿度显示
 // 数据源:utils/link.js(mock 模拟 / cloud 预留),状态帧与 PROTOCOL.md v1 同构
 const link = require('../../utils/link.js');
+const advisor = require('../../utils/advisor.js');
 
 const LED_NAMES = { living: '客厅', kitchen: '厨房', bath: '浴室', bed: '卧室' };
 const WIN_TEXT = { open: '已开', closed: '已关', moving: '动作中…' };
@@ -16,7 +17,8 @@ Page({
     curtain: { state: 'closed', pos: 0 },
     windowText: '已关',
     curtainText: '已关',
-    fan: { on: 0, dir: 1, speed: 60 }
+    fan: { on: 0, dir: 1, speed: 60 },
+    advisor: { level: 'none', icon: '🛰', title: '--', detail: '', action: null }
   },
 
   onLoad() {
@@ -42,8 +44,18 @@ Page({
       curtain: s.curtain,
       windowText: WIN_TEXT[s.window.state] || '--',
       curtainText: CURTAIN_TEXT[s.curtain.state] || '--',
-      fan: s.fan
+      fan: s.fan,
+      advisor: advisor.advise(s.temp, s.humi, s.window.state)
     });
+  },
+
+  // 通风建议:确认后一键执行(开窗[若未开] + 风扇建议转速)
+  // 连发两条现有协议指令,回执帧自动刷新 UI,无需额外状态
+  onVentApply() {
+    const a = this.data.advisor.action;
+    if (!a) return;
+    if (a.openWindow) link.send({ t: 'window', v: 'open' });
+    link.send({ t: 'fan_speed', v: a.fanSpeed });
   },
 
   // 灯:点卡片切换

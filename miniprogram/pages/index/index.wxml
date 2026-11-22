@@ -26,6 +26,21 @@
     </view>
   </view>
 
+  <!-- 通风建议(F8 首片):温湿度 → 是否开窗 + 风扇转速,确认后一键执行 -->
+  <view class="sec-title">通风建议</view>
+  <view class="card vent-card {{advisor.level === 'open' ? 'vent-active' : ''}}">
+    <view class="vent-main">
+      <text class="vent-icon">{{advisor.icon}}</text>
+      <view class="vent-info">
+        <view class="card-title">{{advisor.title}}</view>
+        <view class="card-state {{advisor.level === 'open' ? 'green' : 'dim'}}">{{advisor.detail}}</view>
+      </view>
+    </view>
+    <view class="btn vent-btn" wx:if="{{advisor.action}}" bindtap="onVentApply">
+      一键执行 · {{advisor.action.openWindow ? '开窗 + ' : ''}}风扇 {{advisor.action.fanSpeed}}%
+    </view>
+  </view>
+
   <!-- 灯光:客厅/厨房/浴室/卧室 -->
   <view class="sec-title">灯光</view>
   <view class="led-grid">
