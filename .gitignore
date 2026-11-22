@@ -40,3 +40,6 @@ tools/mp-auto/node_modules/
 
 # ===== Keil 命令行构建 =====
 build.log
+
+# ===== 私有凭据(模板 secret_config.example.h 入库,真实值不入库) =====
+firmware/User/secret_config.h

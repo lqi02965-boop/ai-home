@@ -433,6 +433,16 @@
               <FileType>5</FileType>
               <FilePath>..\Driver\uart.h</FilePath>
             </File>
+            <File>
+              <FileName>dht11.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\dht11.c</FilePath>
+            </File>
+            <File>
+              <FileName>dht11.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Driver\dht11.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

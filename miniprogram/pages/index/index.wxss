@@ -142,10 +142,30 @@
 }
 
 /* 风扇 */
-.fan-card {
+.fan-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.fan-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 22rpx;
+}
+.fan-slider-label {
+  font-size: 24rpx;
+  color: #9fb0c3;
+}
+.fan-slider {
+  flex: 1;
+  margin: 0;
+}
+.fan-slider-value {
+  font-size: 24rpx;
+  color: #cfe0f2;
+  width: 76rpx;
+  text-align: right;
 }
 .fan-left {
   display: flex;

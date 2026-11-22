@@ -68,18 +68,28 @@
   <!-- 风扇 -->
   <view class="sec-title">风扇</view>
   <view class="card fan-card">
-    <view class="fan-left">
-      <view class="fan-icon {{fan.on ? 'spin' : ''}} {{fan.dir ? '' : 'reverse'}}">✳</view>
-      <view class="fan-info">
-        <view class="card-title">L9110S 直流风扇</view>
-        <view class="card-state {{fan.on ? 'green' : 'dim'}}">
-          {{fan.on ? (fan.dir ? '运行中 · 正转' : '运行中 · 反转') : '已关'}}
+    <view class="fan-main">
+      <view class="fan-left">
+        <view class="fan-icon {{fan.on ? 'spin' : ''}} {{fan.dir ? '' : 'reverse'}}"
+              style="{{fan.on ? 'animation-duration:' + ((101 - fan.speed) / 40 + 0.4) + 's' : ''}}">✳</view>
+        <view class="fan-info">
+          <view class="card-title">L9110S 直流风扇</view>
+          <view class="card-state {{fan.on ? 'green' : 'dim'}}">
+            {{fan.on ? (fan.dir ? '运行中 · 正转 · ' : '运行中 · 反转 · ') + fan.speed + '%' : '已关'}}
+          </view>
         </view>
       </view>
+      <view class="fan-right">
+        <switch checked="{{fan.on}}" bindchange="onFan" color="#4da3ff"/>
+        <view class="btn small" bindtap="onFanDir">换向</view>
+      </view>
     </view>
-    <view class="fan-right">
-      <switch checked="{{fan.on}}" bindchange="onFan" color="#4da3ff"/>
-      <view class="btn small" bindtap="onFanDir">换向</view>
+    <view class="fan-slider-row">
+      <text class="fan-slider-label">转速</text>
+      <slider class="fan-slider" min="0" max="100" value="{{fan.speed}}"
+              activeColor="#4da3ff" backgroundColor="#24303f"
+              block-size="20" bindchange="onFanSpeed"/>
+      <text class="fan-slider-value">{{fan.speed}}%</text>
     </view>
   </view>
 
@@ -90,5 +100,5 @@
     <view class="card-state dim">规划中 · 摄像头将挂载 ESP32-S3(小智 AI)节点</view>
   </view>
 
-  <view class="footer">协议 v1 · {{linkMode === 'mock' ? '本地模拟设备' : '云端链路'}} · 采样 3s</view>
+  <view class="footer">协议 v1.1 · {{linkMode === 'mock' ? '本地模拟设备' : '云端链路'}} · 采样 3s</view>
 </view>

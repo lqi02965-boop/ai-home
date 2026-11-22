@@ -16,7 +16,7 @@ Page({
     curtain: { state: 'closed', pos: 0 },
     windowText: '已关',
     curtainText: '已关',
-    fan: { on: 0, dir: 1 }
+    fan: { on: 0, dir: 1, speed: 60 }
   },
 
   onLoad() {
@@ -71,5 +71,11 @@ Page({
   // 风扇换向(L9110S IA/IB 反相)
   onFanDir() {
     link.send({ t: 'fan_dir', v: this.data.fan.dir ? 0 : 1 });
+  },
+
+  // 风扇转速 0~100(松手时 bindchange 才触发,天然防刷屏,无需防抖)
+  // 0 视为关闭;非 0 自动开机,回执帧会把 on/speed 一起带回来刷新 UI
+  onFanSpeed(e) {
+    link.send({ t: 'fan_speed', v: e.detail.value });
   }
 });

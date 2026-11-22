@@ -1,30 +1,193 @@
 #include "stm32f10x.h"
 #include "led.h"
+#include "fan.h"
 #include "delay.h"
 #include "uart.h"
-#include "fan.h"
+#include "dht11.h"
+#include "esp8266.h"
+#include "config.h"
+#if NET_ENABLE
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#endif
 
 /* ============================================================
- * AI小智全屋智能 · 驱动测试程序
- * 驱动:led.c(四路灯)/ delay.c(TIM2)/ uart.c(调试串口)/ fan.c(L9110S 风扇)
- * 现象:
+ * AI小智全屋智能 · 驱动测试 + M3 网络集成(NET_ENABLE 开关)
+ * 驱动:led / delay(DWT) / uart / fan(PWM) / dht11 / esp8266+mqtt(网络)
+ *
+ * NET_ENABLE=0(当前默认):本地驱动测试,无需 ESP8266/WiFi
  *   [test1] 四灯同亮 1s → 同灭 1s
- *   [test2] 风扇正转 2s → 反转 2s → 停
- *   [test3] 四灯轮流翻转(每 500ms 一盏,串口打印)
- * 串口:USART2 PA2/PA3,115200-8-N-1
+ *   [test2] 风扇正转 50% → 100% → 反转 50% → 停
+ *   [test3] 四灯轮流翻转(500ms)+ [test4] 每 2s 读 DHT11
+ *
+ * NET_ENABLE=1(填好 secret_config.h 后):上述业务之上叠加
+ *   阻塞组网(WiFi→TCP→MQTT 登录→订阅)→ 下行命令应用
+ *   + 5s 周期上报 state 帧(真实温湿度)+ 30s 心跳 + 失败整链重建
+ * 串口:USART2 PA2/PA3,115200-8-N-1;网络:USART1 PA9/PA10
  * ============================================================ */
+
+/* 非 static:esp8266.c 判下行"空闲间隔"要用这个毫秒计数(两模式都需要) */
+extern volatile uint32_t g_sys_ms;
+volatile uint32_t g_sys_ms = 0;
+
+void SysTick_Handler(void);
+void SysTick_Handler(void)
+{
+    g_sys_ms++;
+}
+
+#if NET_ENABLE
+/* ---------------- 云命令应用(PROTOCOL v1,载荷为紧凑 JSON) ---------------- */
+static volatile uint8_t g_force_report = 0;
+
+static void apply_command(const char *p)
+{
+    if (strstr(p, "\"t\":\"led\"") != NULL)
+    {
+        const char *r = strstr(p, "\"room\":\"");
+        const char *v = strstr(p, "\"v\":");
+        uint8_t id = LED_NUM;
+
+        if (r != NULL)
+        {
+            r += 8;   /* strlen("\"room\":\"") */
+            if      (strncmp(r, "living",  6) == 0) id = LED_LIVING;
+            else if (strncmp(r, "kitchen", 7) == 0) id = LED_KITCHEN;
+            else if (strncmp(r, "bath",    4) == 0) id = LED_BATH;
+            else if (strncmp(r, "bed",     3) == 0) id = LED_BED;
+        }
+        if (id < LED_NUM && v != NULL)
+        {
+            int val = atoi(v + 4);        /* strlen("\"v\":") */
+            if (val) led_on((uint8_t)id);
+            else     led_off((uint8_t)id);
+            uart2_println("[cmd] led applied");
+        }
+    }
+    else if (strstr(p, "\"t\":\"fan\"") != NULL)
+    {
+        const char *v = strstr(p, "\"v\":");
+        if (v != NULL)
+        {
+            int val = atoi(v + 4);
+            fan_set(val ? FAN_CW : FAN_OFF);
+            fan_speed(100);
+            uart2_println("[cmd] fan applied");
+        }
+    }
+    else if (strstr(p, "\"t\":\"fan_dir\"") != NULL)
+    {
+        const char *v = strstr(p, "\"v\":");
+        if (v != NULL)
+        {
+            int val = atoi(v + 4);
+            fan_set(val ? FAN_CW : FAN_CCW);
+            fan_speed(100);
+            uart2_println("[cmd] fan_dir applied");
+        }
+    }
+    else if (strstr(p, "\"t\":\"window\"") != NULL)
+    {
+        uart2_println("[cmd] window received (hardware pending)");
+    }
+    else if (strstr(p, "\"t\":\"curtain\"") != NULL)
+    {
+        uart2_println("[cmd] curtain received (hardware pending)");
+    }
+    else if (strstr(p, "\"t\":\"report\"") != NULL)
+    {
+        g_force_report = 1;
+    }
+}
+
+/* ---------------- 上报 state 帧(PROTOCOL v1) ----------------
+ * temp/humi 用最近一次 DHT11 读数(未读到时为 0)
+ * window/curtain 占位 closed(硬件待接);led/fan 用真实状态 */
+static uint8_t publish_state(const dht11_data_t *d)
+{
+    char json[256];
+
+    snprintf(json, sizeof(json),
+             "{\"temp\":%u.%u,\"humi\":%u.%u,"
+             "\"led\":{\"living\":%u,\"kitchen\":%u,\"bath\":%u,\"bed\":%u},"
+             "\"window\":{\"state\":\"closed\",\"pos\":0},"
+             "\"curtain\":{\"state\":\"closed\",\"pos\":0},"
+             "\"fan\":{\"on\":%u,\"dir\":%u,\"pct\":%u}}",
+             d->temp_int, d->temp_dec, d->humi_int, d->humi_dec,
+             led_state(LED_LIVING), led_state(LED_KITCHEN),
+             led_state(LED_BATH), led_state(LED_BED),
+             (fan_state() == FAN_CW || fan_state() == FAN_CCW) ? 1u : 0u,
+             (fan_state() == FAN_CCW) ? 0u : 1u,
+             fan_speed_pct());
+    return Net_Publish(json);
+}
+#endif /* NET_ENABLE */
+
+/* uint8 → 十进制字符串(≤3 位,buf 至少 4 字节) */
+static void u8_to_str(uint8_t v, char *buf)
+{
+    char tmp[4];
+    uint8_t n = 0, i;
+
+    do {
+        tmp[n++] = '0' + v % 10;
+        v /= 10;
+    } while (v);
+    for (i = 0; i < n; i++) {
+        buf[i] = tmp[n - 1 - i];
+    }
+    buf[n] = '\0';
+}
+
+/* 一行温湿度日志:temp=xx.xC humi=xx.x%RH */
+static void dht11_report(const dht11_data_t *d)
+{
+    char b[4];
+
+    uart2_send("[test4] temp=");
+    u8_to_str(d->temp_int, b);
+    uart2_send(b);
+    uart2_send(".");
+    u8_to_str(d->temp_dec, b);
+    uart2_send(b);
+    uart2_send("C humi=");
+    u8_to_str(d->humi_int, b);
+    uart2_send(b);
+    uart2_send(".");
+    u8_to_str(d->humi_dec, b);
+    uart2_send(b);
+    uart2_println("%RH");
+}
 
 int main(void)
 {
-    uint8_t i = 0;
+    uint8_t i = 0, err;
+    dht11_data_t d;
+    uint32_t now, last_led_ms = 0, last_dht_ms = 0;
+#if NET_ENABLE
+    uint32_t last_report_ms = 0, last_heart_ms = 0;
+    uint8_t  net_fail_cnt = 0;
+#endif
     static const uint16_t s_seq[4]   = { Living, Kitchen, Bathroom, Bedroom };
     static const char *s_names[4]    = { "Living", "Kitchen", "Bathroom", "Bedroom" };
 
-    delay_init();       /* TIM2 定时器延时,1µs/tick */
+    delay_init();       /* 内核 DWT 周期计数延时(v0.7),1µs/tick */
     leds_init();        /* 四路灯:推挽输出,默认高电平(全灭) */
-    fan_init();         /* 风扇:PA4/PA5 推挽输出,默认待机 */
+    fan_init();         /* 风扇:PA0 = TIM2_CH1 PWM(AIA),PA1 = 方向线(AIB),默认待机 */
+    dht11_init();       /* 温湿度:PB10 开漏输出,外部 4.7kΩ 上拉,释放总线 */
     uart2_init();
-    uart2_println("AIHome stm32_driver boot | led+fan test | USART2@115200");
+    uart2_println("AIHome stm32_driver boot | drivers ready | USART2@115200");
+
+    SysTick_Config(SystemCoreClock / 1000);   /* 1ms 节拍:g_sys_ms(网络空闲判据用) */
+
+#if NET_ENABLE
+    /* 组网: WiFi → TCP → MQTT 登录 → 订阅(内部自动重试,阻塞;
+     * 占位凭据下会一直打印 "waiting esp8266...",属预期) */
+    uart2_println("[net] NET_ENABLE=1, starting WiFi/TCP/MQTT...");
+    Net_Init(WIFI_SSID, WIFI_PASS);
+    uart2_println("[net] ready (subscribed aihome/cmd)");
+#endif
 
     /* 测试 1:整组翻转 LED_ALL —— 上电四灯同时亮 1s 再同时灭 1s */
     led_change(LED_ALL);
@@ -49,13 +212,64 @@ int main(void)
     fan_set(FAN_OFF);
     uart2_println("[test2] fan stop");
 
-    /* 测试 3:单灯轮流翻转,每 500ms 轮到下一盏 */
+    /* 主循环:测试 3(轮流翻转)+ 测试 4(DHT11)+ 网络业务(NET_ENABLE=1) */
     while (1) {
-        led_change(s_seq[i]);
-        uart2_send("[test3] toggle: ");
-        uart2_send(s_names[i]);
-        uart2_println("");
-        delay_ms(500);
-        i = (i + 1) % 4;
+        now = g_sys_ms;
+
+        /* 测试 3:单灯轮流翻转,每 500ms 轮到下一盏 */
+        if (now - last_led_ms >= 500) {
+            last_led_ms = now;
+            led_change(s_seq[i]);
+            uart2_send("[test3] toggle: ");
+            uart2_send(s_names[i]);
+            uart2_println("");
+            i = (i + 1) % 4;
+        }
+
+        /* 测试 4:每 2s 读一次温湿度(手册要求两次读取间隔 ≥1s) */
+        if (now - last_dht_ms >= 2000) {
+            last_dht_ms = now;
+            err = dht11_read(&d);
+            if (err == 0) {
+                dht11_report(&d);
+            } else if (err == 1) {
+                uart2_println("[test4] dht11 no response (check wiring / 4.7k pull-up)");
+            } else {
+                uart2_println("[test4] dht11 checksum error");
+            }
+        }
+
+#if NET_ENABLE
+        /* 网络业务:下行命令 / 心跳 / 周期上报 / 断链重建 */
+        {
+            const char *payload;
+            uint16_t plen;
+            if (Net_GetDownlink(&payload, &plen))
+            {
+                uart2_println("[cmd] downlink received");
+                apply_command(payload);
+            }
+            if (now - last_heart_ms >= HEARTBEAT_PERIOD_MS)
+            {
+                last_heart_ms = now;
+                net_fail_cnt += Net_Heartbeat();
+                Net_PrintStats();
+            }
+            if (now - last_report_ms >= REPORT_PERIOD_MS || g_force_report)
+            {
+                last_report_ms = now;
+                g_force_report = 0;
+                net_fail_cnt += publish_state(&d);
+            }
+            if (net_fail_cnt >= LINK_FAIL_RECONNECT)
+            {
+                net_fail_cnt = 0;
+                uart2_println("[net] link dead, full reconnect...");
+                Net_Init(WIFI_SSID, WIFI_PASS);
+                last_heart_ms = g_sys_ms;
+                last_report_ms = g_sys_ms;
+            }
+        }
+#endif
     }
 }

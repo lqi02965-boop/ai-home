@@ -21,7 +21,7 @@ const state = {
   led: { living: 1, kitchen: 0, bath: 0, bed: 1 },   // 客厅/厨房/浴室/卧室
   window: { state: 'closed', pos: 0, target: 0 },    // state: open|closed|moving
   curtain: { state: 'closed', pos: 0, target: 0 },   // state: open|closed|moving|stopped
-  fan: { on: 0, dir: 1 }                             // dir: 1=正转 0=反转
+  fan: { on: 0, dir: 1, speed: 60 }                  // dir: 1=正转 0=反转; speed: 0~100 PWM 占空比
 };
 
 function snapshot() {
@@ -124,9 +124,16 @@ function send(cmd) {
       break;
     case 'fan':
       state.fan.on = cmd.v ? 1 : 0;
+      // 开关打开而转速为 0 时自动给默认转速,避免"运行中 0%"的假运行
+      if (cmd.v && !state.fan.speed) state.fan.speed = 60;
       break;
     case 'fan_dir':
       state.fan.dir = cmd.v ? 1 : 0;
+      break;
+    case 'fan_speed':
+      // 0~100 PWM 占空比;拖到 0 即关闭(与固件 0% 停转一致),拖动即开机
+      state.fan.speed = Math.min(100, Math.max(0, cmd.v | 0));
+      state.fan.on = state.fan.speed > 0 ? 1 : 0;
       break;
     case 'report':
       break; // 请求上报:mock 直接回 state
