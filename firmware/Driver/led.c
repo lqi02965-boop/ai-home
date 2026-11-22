@@ -1,24 +1,13 @@
 #include "led.h"
 
-/* 板载 LED4:PC13 推挽输出,低电平点亮;限流 1kΩ */
-void led_init(void)
-{
-    GPIO_InitTypeDef gpio;
+/* ============================================================
+ * LED 驱动实现待定 —— 宏已就位(见 led.h),方案想好后在此编写
+ *
+ * 思考提示(可选项,不强制):
+ *   - 直接寄存器:BSRR(置位)/ BRR(复位)/ ODR ^=(翻转),原子无撕裂
+ *   - 标准库:GPIO_WriteBit / GPIO_Write / GPIO_ReadOutputDataBit
+ *   - PB3(JTDO)/ PB4(NJTRST) 用前需 GPIO_PinRemapConfig 关 JTAG 留 SWD
+ * ============================================================ */
 
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE);
-
-    gpio.GPIO_Pin   = GPIO_Pin_13;
-    gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
-    gpio.GPIO_Speed = GPIO_Speed_2MHz;
-    GPIO_Init(GPIOC, &gpio);
-
-    GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_SET);   /* 复位后默认灭 */
-}
-
-void led_on(void)  { GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_RESET); }
-void led_off(void) { GPIO_WriteBit(GPIOC, GPIO_Pin_13, Bit_SET); }
-
-void led_change(void)
-{
-    GPIOC->ODR ^= GPIO_Pin_13;   /* ODR 异或掩码:只翻 bit13,亮↔灭取反 */
-}
+/* 占位声明:避免空翻译单元,实现时删除 */
+typedef int led_impl_reserved_t;

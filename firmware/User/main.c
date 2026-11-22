@@ -1,10 +1,9 @@
 #include "stm32f10x.h"
-#include "led.h"
 #include "delay.h"
 
 /* ============================================================
- * AI小智全屋智能 · M1:驱动分层后的 main,只留业务流程
- * led/delay 见 Driver/(TIM2 定时器延时,1µs/tick)
+ * AI小智全屋智能 · M1/M2:驱动分层后的 main,只留业务流程
+ * delay(TIM2) 见 Driver/;LED 宏已定义于 Driver/led.h,驱动实现待定
  * uart2 暂留 main(调试设施),M2 视需要再抽 uart.c
  * ============================================================ */
 
@@ -18,7 +17,7 @@ static void uart2_init(void)
 
     gpio.GPIO_Pin   = GPIO_Pin_2;             /* PA2 TX:复用推挽 */
     gpio.GPIO_Mode  = GPIO_Mode_AF_PP;
-    gpio.GPIO_Speed = GPIO_Speed_2MHz;        /* 压摆率按"够用的最低档":115200 位宽 8.7µs,2MHz 边沿绰绰有余,还降 EMI */
+    gpio.GPIO_Speed = GPIO_Speed_2MHz;        /* 压摆率按"够用的最低档" */
     GPIO_Init(GPIOA, &gpio);
 
     gpio.GPIO_Pin   = GPIO_Pin_3;             /* PA3 RX:浮空输入 */
@@ -47,12 +46,10 @@ static void uart2_send(const char *s)
 int main(void)
 {
     delay_init();       /* TIM2 定时器延时,1µs/tick */
-    led_init();
     uart2_init();
-    uart2_send("AIHome stm32_driver boot | TIM2 delay | USART2@115200\r\n");
+    uart2_send("AIHome stm32_driver boot | USART2@115200 | LED 宏已就位,实现待定\r\n");
 
     while (1) {
-        led_change();   /* 灯亮↔灭翻转 */
-        delay_ms(500);  /* 1Hz 心跳节奏 */
+        delay_ms(1000); /* 业务待定:LED 实现方案想好后在此填充 */
     }
 }
