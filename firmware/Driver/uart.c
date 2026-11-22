@@ -39,3 +39,10 @@ void uart2_send(const char *s)
     }
     while (USART_GetFlagStatus(USART2, USART_FLAG_TC) == RESET) { }
 }
+
+/* 输出一行日志:字符串 + 自动补 \r\n 换行 */
+void uart2_println(const char *s)
+{
+    uart2_send(s);
+    uart2_send("\r\n");
+}

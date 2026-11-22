@@ -22,14 +22,14 @@ int main(void)
     delay_init();       /* TIM2 定时器延时,1µs/tick */
     leds_init();        /* 四路推挽输出,默认高电平(全灭) */
     uart2_init();
-    uart2_send("AIHome stm32_driver boot | led_change test | USART2@115200\r\n");
+    uart2_println("AIHome stm32_driver boot | led_change test | USART2@115200");
 
     /* 测试 1:整组翻转 LED_ALL —— 上电四灯同时亮 1s 再同时灭 1s */
     led_change(LED_ALL);
-    uart2_send("[test1] LED_ALL toggled -> all ON\r\n");
+    uart2_println("[test1] LED_ALL toggled -> all ON");
     delay_ms(1000);
     led_change(LED_ALL);
-    uart2_send("[test1] LED_ALL toggled -> all OFF\r\n");
+    uart2_println("[test1] LED_ALL toggled -> all OFF");
     delay_ms(1000);
 
     /* 测试 2:单灯轮流翻转,每 500ms 轮到下一盏 */
@@ -37,7 +37,7 @@ int main(void)
         led_change(s_seq[i]);
         uart2_send("[test2] toggle: ");
         uart2_send(s_names[i]);
-        uart2_send("\r\n");
+        uart2_println("");
         delay_ms(500);
         i = (i + 1) % 4;
     }
