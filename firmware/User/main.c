@@ -3,8 +3,8 @@
 #include "delay.h"
 
 /* ============================================================
- * AI小智全屋智能 · M1:驱动分层后的 main,只留业务流程
- * led/delay 见 Driver/(TIM2 定时器延时,1µs/tick)
+ * AI小智全屋智能 · M1/M2:驱动分层后的 main,只留业务流程
+ * 四路灯 led.c(客厅/厨房/浴室/卧室)、delay.c(TIM2) 见 Driver/
  * uart2 暂留 main(调试设施),M2 视需要再抽 uart.c
  * ============================================================ */
 
@@ -18,7 +18,7 @@ static void uart2_init(void)
 
     gpio.GPIO_Pin   = GPIO_Pin_2;             /* PA2 TX:复用推挽 */
     gpio.GPIO_Mode  = GPIO_Mode_AF_PP;
-    gpio.GPIO_Speed = GPIO_Speed_2MHz;        /* 压摆率按"够用的最低档":115200 位宽 8.7µs,2MHz 边沿绰绰有余,还降 EMI */
+    gpio.GPIO_Speed = GPIO_Speed_2MHz;        /* 压摆率按"够用的最低档" */
     GPIO_Init(GPIOA, &gpio);
 
     gpio.GPIO_Pin   = GPIO_Pin_3;             /* PA3 RX:浮空输入 */
@@ -46,13 +46,21 @@ static void uart2_send(const char *s)
 
 int main(void)
 {
+    uint8_t i, j;
+
     delay_init();       /* TIM2 定时器延时,1µs/tick */
-    led_init();
+    leds_init();        /* 四路灯:释放 JTAG(PB3~5)+ 配 GPIO,默认全灭 */
     uart2_init();
-    uart2_send("AIHome stm32_driver boot | TIM2 delay | USART2@115200\r\n");
+    uart2_send("AIHome stm32_driver boot | 4LED ready | TIM2 delay | USART2@115200\r\n");
 
     while (1) {
-        led_change();   /* 灯亮↔灭翻转 */
-        delay_ms(500);  /* 1Hz 心跳节奏 */
+        /* 跑马灯演示:四路依次点亮,接线后每一路都可肉眼验证 */
+        for (i = 0; i < LED_NUM; i++) {
+            for (j = 0; j < LED_NUM; j++) {
+                led_off((led_id_e)j);
+            }
+            led_on((led_id_e)i);
+            delay_ms(300);
+        }
     }
 }
