@@ -17,6 +17,7 @@
  * ============================================================ */
 
 void leds_init(void);               /* GPIO 配置:推挽输出,默认高电平(全灭) */
+void led_change(uint16_t pin);      /* 电平转换(翻转):led_change(Bathroom) 灯亮↔灭取反 */
 
 #define LED_PORT    GPIOB
 #define Bathroom    GPIO_Pin_0      /* 浴室 PB0 */
