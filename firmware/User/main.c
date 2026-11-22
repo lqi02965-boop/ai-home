@@ -34,12 +34,17 @@ int main(void)
     uart2_println("[test1] LED_ALL toggled -> all OFF");
     delay_ms(1000);
 
-    /* 测试 2:风扇正转 2s → 反转 2s → 待机(听转向变化/看扇叶) */
-    uart2_println("[test2] fan CW 2s");
+    /* 测试 2:风扇 PWM 调速 正转 50% 2s → 正转 100% 2s → 反转 50% 2s → 停 */
+    uart2_println("[test2] fan CW 50% 2s");
     fan_set(FAN_CW);
+    fan_speed(50);
     delay_ms(2000);
-    uart2_println("[test2] fan CCW 2s");
+    uart2_println("[test2] fan CW 100% 2s");
+    fan_speed(100);
+    delay_ms(2000);
+    uart2_println("[test2] fan CCW 50% 2s");
     fan_set(FAN_CCW);
+    fan_speed(50);
     delay_ms(2000);
     fan_set(FAN_OFF);
     uart2_println("[test2] fan stop");
