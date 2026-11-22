@@ -512,7 +512,8 @@ static void dump_ipd(uint16_t n)
 uint8_t Net_GetDownlink(const char **payload, uint16_t *plen)
 {
     uint16_t pend, pstart = 0;
-    uint8_t  parsed = 0, n = 0;
+    uint8_t  parsed = 0;
+    uint16_t n = 0;     /* 必须与 DOWN_BUF_SIZE 同级:uint8 会在 255 回绕,越界判据恒真 */
     uint16_t i;
 
     *payload = NULL;

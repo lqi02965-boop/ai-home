@@ -89,12 +89,16 @@ void fan_set(fan_state_e s)
     fan_apply();
 }
 
-/* 调速 0~100%,保持当前方向;0% 即停;停转状态下调速 = 以正转启动 */
+/* 调速 0~100%,保持当前方向
+ * 0% 即停:方向一并清除(协议约定 speed=0 视为停转,on 上报同步归零)
+ * 停转状态下调速>0 = 以正转启动 */
 void fan_speed(uint8_t pct)
 {
     if (pct > 100) pct = 100;
     s_pct = pct;
-    if (s_dir == FAN_OFF && pct > 0) {
+    if (pct == 0) {
+        s_dir = FAN_OFF;
+    } else if (s_dir == FAN_OFF) {
         s_dir = FAN_CW;
     }
     fan_apply();

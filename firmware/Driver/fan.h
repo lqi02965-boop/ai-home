@@ -30,7 +30,7 @@ typedef enum {
 
 void fan_init(void);                /* PWM 20kHz 初始化,默认停转 */
 void fan_set(fan_state_e s);        /* OFF 停 / CW·CCW 全速 / BRAKE 刹车 */
-void fan_speed(uint8_t pct);        /* 转速 0~100%(保持当前方向;0%=停;停转时=正转启动) */
+void fan_speed(uint8_t pct);        /* 转速 0~100%(保持当前方向;0%=停且方向清除;停转时调速=正转启动) */
 void fan_change(void);              /* 正反切换,转速保持;停转时=正转全速 */
 uint8_t fan_speed_pct(void);        /* 当前转速 0~100,供上报 */
 uint8_t fan_state(void);            /* 当前方向状态(供上报) */

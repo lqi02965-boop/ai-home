@@ -43,6 +43,10 @@ void servo_init(void)
     TIM_ARRPreloadConfig(TIM3, ENABLE);
 
     TIM_Cmd(TIM3, ENABLE);
+
+    /* 上电即到关窗位:统一走 set_angle,保证 CCR 与角度镜像一致
+     * (不硬编码 0° 脉宽,标定改 WINDOW_ANGLE_CLOSED 后依然自洽) */
+    servo_set_angle(WINDOW_ANGLE_CLOSED);
 }
 
 void servo_set_angle(uint8_t deg)

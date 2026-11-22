@@ -14,5 +14,6 @@ void assert_failed(uint8_t* file, uint32_t line);
 #include "stm32f10x_rcc.h"
 #include "stm32f10x_tim.h"
 #include "stm32f10x_usart.h"
+#include "misc.h"               /* NVIC_InitTypeDef(esp8266.c 中断优先级配置) */
 
 #endif /* __STM32F10x_CONF_H */

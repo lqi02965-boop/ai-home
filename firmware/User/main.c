@@ -74,9 +74,14 @@ static void apply_command(const char *p)
         const char *v = strstr(p, "\"v\":");
         if (v != NULL)
         {
+            uint8_t spd = fan_speed_pct();
             int val = atoi(v + 4);
             fan_set(val ? FAN_CW : FAN_OFF);
-            fan_speed(100);
+            if (val && spd > 0) {
+                fan_speed(spd);     /* 开 = 保持原转速(原速 0 时 fan_set 已给全速兜底) */
+            } else if (!val) {
+                fan_speed(0);       /* 关 = v 0 即停,on/speed 上报同步归零 */
+            }
             uart2_println("[cmd] fan applied");
         }
     }
@@ -85,10 +90,25 @@ static void apply_command(const char *p)
         const char *v = strstr(p, "\"v\":");
         if (v != NULL)
         {
+            uint8_t spd = fan_speed_pct();
             int val = atoi(v + 4);
             fan_set(val ? FAN_CW : FAN_CCW);
-            fan_speed(100);
+            if (spd > 0) {
+                fan_speed(spd);     /* 换向保持转速 */
+            }
             uart2_println("[cmd] fan_dir applied");
+        }
+    }
+    else if (strstr(p, "\"t\":\"fan_speed\"") != NULL)
+    {
+        const char *v = strstr(p, "\"v\":");
+        if (v != NULL)
+        {
+            int val = atoi(v + 4);
+            if (val < 0)   val = 0;
+            if (val > 100) val = 100;
+            fan_speed((uint8_t)val);    /* v=0 即停(on 同步 0);v>0 自动开机 */
+            uart2_println("[cmd] fan_speed applied");
         }
     }
     else if (strstr(p, "\"t\":\"window\"") != NULL)
@@ -161,7 +181,7 @@ static uint8_t publish_state(const dht11_data_t *d)
              "\"led\":{\"living\":%u,\"kitchen\":%u,\"bath\":%u,\"bed\":%u},"
              "\"window\":{\"state\":\"%s\",\"pos\":%u},"
              "\"curtain\":{\"state\":\"%s\",\"pos\":%u},"
-             "\"fan\":{\"on\":%u,\"dir\":%u,\"pct\":%u}}",
+             "\"fan\":{\"on\":%u,\"dir\":%u,\"speed\":%u}}",
              d->temp_int, d->temp_dec, d->humi_int, d->humi_dec,
              led_state(LED_LIVING), led_state(LED_KITCHEN),
              led_state(LED_BATH), led_state(LED_BED),

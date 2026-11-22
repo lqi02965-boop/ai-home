@@ -26,4 +26,22 @@ void led_change(uint16_t pin);      /* 电平转换(翻转):led_change(Bathroom)
 #define Bedroom     GPIO_Pin_6      /* 卧室 PB6 */
 #define LED_ALL     (Living | Kitchen | Bathroom | Bedroom)
 
+/* ============================================================
+ * id 化接口(NET 命令/上报用,2026-11-22 审查 P1 修复)
+ * 房间编号 ↔ GPIO 掩码桥接:协议 room 名(living/kitchen/bath/bed)
+ * → apply_command 映射成 id → 本组接口执行/取态;
+ * 与上面宏共用同一引脚表,顺序即桥接表顺序
+ * ============================================================ */
+typedef enum {
+    LED_LIVING = 0,     /* 客厅 PB1 ↔ Living */
+    LED_KITCHEN,        /* 厨房 PB5 ↔ Kitchen */
+    LED_BATH,           /* 浴室 PB0 ↔ Bathroom */
+    LED_BED,            /* 卧室 PB6 ↔ Bedroom */
+    LED_NUM             /* 房间数(id 越界判据) */
+} led_room_e;
+
+void led_on(uint8_t id);        /* 点亮:id 越界忽略 */
+void led_off(uint8_t id);       /* 熄灭:id 越界忽略 */
+uint8_t led_state(uint8_t id);  /* 1=亮 0=灭(按引脚实读);id 越界返回 0 */
+
 #endif /* __LED_H */
