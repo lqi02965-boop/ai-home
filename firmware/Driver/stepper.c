@@ -7,8 +7,8 @@
  * ============================================================ */
 static const uint8_t s_seq[8] = { 0x1, 0x3, 0x2, 0x6, 0x4, 0xC, 0x8, 0x9 };
 
-#define STEPPER_INTERVAL_MS   2u                              /* 拍间隔:500 拍/s */
-#define STEPS_PER_REV         4096u                           /* 半步拍数/输出圈 */
+#define STEPPER_INTERVAL_MS   2                              /* 拍间隔:500 拍/s */
+#define STEPS_PER_REV         4096                           /* 半步拍数/输出圈 */
 #define STEPPER_TRAVEL_STEPS  (STEPS_PER_REV * STEPPER_TRAVEL_REV)
 
 static uint8_t  s_mode    = STEPPER_STOPPED;    /* 当前指令(镜像) */
@@ -23,10 +23,10 @@ static void stepper_phases(uint8_t bits)
 {
     uint32_t set = 0, clr = 0;
 
-    if (bits & 0x1u) set |= GPIO_Pin_12; else clr |= GPIO_Pin_12;   /* IN1 相A */
-    if (bits & 0x2u) set |= GPIO_Pin_13; else clr |= GPIO_Pin_13;   /* IN2 相B */
-    if (bits & 0x4u) set |= GPIO_Pin_14; else clr |= GPIO_Pin_14;   /* IN3 相C */
-    if (bits & 0x8u) set |= GPIO_Pin_15; else clr |= GPIO_Pin_15;   /* IN4 相D */
+    if (bits & 0x1) set |= GPIO_Pin_12; else clr |= GPIO_Pin_12;   /* IN1 相A */
+    if (bits & 0x2) set |= GPIO_Pin_13; else clr |= GPIO_Pin_13;   /* IN2 相B */
+    if (bits & 0x4) set |= GPIO_Pin_14; else clr |= GPIO_Pin_14;   /* IN3 相C */
+    if (bits & 0x8) set |= GPIO_Pin_15; else clr |= GPIO_Pin_15;   /* IN4 相D */
     GPIOB->BSRR = clr << 16 | set;
 }
 
@@ -74,10 +74,10 @@ void stepper_tick(void)
     s_last_ms = g_sys_ms;
 
     if (s_mode == STEPPER_OPEN) {
-        s_idx = (uint8_t)((s_idx + 1) & 7u);
+        s_idx = (uint8_t)((s_idx + 1) & 7);
         s_pos++;
     } else {
-        s_idx = (uint8_t)((s_idx + 7) & 7u);    /* 倒序一拍(-1 mod 8) */
+        s_idx = (uint8_t)((s_idx + 7) & 7);     /* 倒序一拍(-1 mod 8) */
         s_pos--;
     }
     stepper_phases(s_seq[s_idx]);
@@ -90,5 +90,5 @@ uint8_t stepper_busy(void)
 
 uint8_t stepper_pos_pct(void)
 {
-    return (uint8_t)((uint32_t)s_pos * 100u / STEPPER_TRAVEL_STEPS);
+    return (uint8_t)((uint32_t)s_pos * 100 / STEPPER_TRAVEL_STEPS);
 }

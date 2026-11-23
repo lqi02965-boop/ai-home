@@ -4,8 +4,7 @@
  * PWM 时基:72MHz / (PSC+1=1) / (ARR+1=3600) = 20kHz
  * 占空比分辨率 1/3600,转速 1% = CCR 步进 36(20kHz 无可闻啸叫)
  * ============================================================ */
-#define FAN_TIM       TIM2
-#define FAN_CCR_MAX   3600u
+#define FAN_CCR_MAX   3600
 
 static uint8_t s_dir = FAN_OFF;     /* 当前方向状态(镜像) */
 static uint8_t s_pct = 0;           /* 当前转速 0~100(镜像) */
@@ -18,20 +17,20 @@ static void fan_apply(void)
     switch (s_dir) {
     case FAN_CW:
         GPIO_WriteBit(GPIOA, GPIO_Pin_1, Bit_RESET);                        /* AIB=0 */
-        FAN_TIM->CCR1 = (uint16_t)(s_pct * (FAN_CCR_MAX / 100u));           /* 占空比 = 转速 */
+        TIM2->CCR1 = (uint16_t)(s_pct * (FAN_CCR_MAX / 100));               /* 占空比 = 转速 */
         break;
     case FAN_CCW:
         GPIO_WriteBit(GPIOA, GPIO_Pin_1, Bit_SET);                          /* AIB=1 */
-        FAN_TIM->CCR1 = (uint16_t)((100u - s_pct) * (FAN_CCR_MAX / 100u));  /* 互补占空比 */
+        TIM2->CCR1 = (uint16_t)((100 - s_pct) * (FAN_CCR_MAX / 100));       /* 互补占空比 */
         break;
     case FAN_BRAKE:
         GPIO_WriteBit(GPIOA, GPIO_Pin_1, Bit_SET);                          /* AIB=1 */
-        FAN_TIM->CCR1 = FAN_CCR_MAX;                                        /* AIA 恒高 → 1,1 刹车 */
+        TIM2->CCR1 = FAN_CCR_MAX;                                           /* AIA 恒高 → 1,1 刹车 */
         break;
     case FAN_OFF:
     default:
         GPIO_WriteBit(GPIOA, GPIO_Pin_1, Bit_RESET);                        /* AIB=0 */
-        FAN_TIM->CCR1 = 0;                                                  /* AIA 恒低 → 0,0 待机 */
+        TIM2->CCR1 = 0;                                                     /* AIA 恒低 → 0,0 待机 */
         break;
     }
 }

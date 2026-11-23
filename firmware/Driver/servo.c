@@ -5,9 +5,8 @@
  * 计数频率 1MHz → CCR 值即脉宽 µs(SG90:0.5ms~2.5ms ↔ 0°~180°)
  * 两端点顶死时收窄此区间,如 600/2400
  * ============================================================ */
-#define SERVO_TIM       TIM3
-#define SERVO_PULSE_MIN 500u    /* 0° 脉宽 µs */
-#define SERVO_PULSE_MAX 2500u   /* 180° 脉宽 µs */
+#define SERVO_PULSE_MIN 500    /* 0° 脉宽 µs */
+#define SERVO_PULSE_MAX 2500   /* 180° 脉宽 µs */
 
 static uint8_t s_deg = WINDOW_ANGLE_CLOSED;   /* 当前角度(镜像) */
 
@@ -29,7 +28,7 @@ void servo_init(void)
     /* TIM3 时基:72MHz / 72 = 1MHz(1µs/tick),20000 计数 = 20ms = 50Hz */
     TIM_TimeBaseStructInit(&t);
     t.TIM_Prescaler   = 71;
-    t.TIM_Period      = 20000u - 1;
+    t.TIM_Period      = 20000 - 1;
     t.TIM_CounterMode = TIM_CounterMode_Up;
     TIM_TimeBaseInit(TIM3, &t);
 
@@ -54,8 +53,8 @@ void servo_set_angle(uint8_t deg)
     if (deg > SERVO_ANGLE_MAX) deg = SERVO_ANGLE_MAX;
     s_deg = deg;
     /* 线性插值 0~180° → 500~2500µs;180*2000 超 uint16,乘法走 32 位 */
-    SERVO_TIM->CCR1 = (uint16_t)(SERVO_PULSE_MIN +
-                      (uint32_t)deg * (SERVO_PULSE_MAX - SERVO_PULSE_MIN) / SERVO_ANGLE_MAX);
+    TIM3->CCR1 = (uint16_t)(SERVO_PULSE_MIN +
+                 (uint32_t)deg * (SERVO_PULSE_MAX - SERVO_PULSE_MIN) / SERVO_ANGLE_MAX);
 }
 
 uint8_t servo_angle(void)

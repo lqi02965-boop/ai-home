@@ -19,11 +19,11 @@
  * 若两端点处舵机顶死啸叫,收窄 servo.c 里 SERVO_PULSE_MIN/MAX
  * ============================================================ */
 
-#define SERVO_ANGLE_MIN   0u
-#define SERVO_ANGLE_MAX   180u
+#define SERVO_ANGLE_MIN   0
+#define SERVO_ANGLE_MAX   180
 
-#define WINDOW_ANGLE_CLOSED  0u    /* 关窗位 */
-#define WINDOW_ANGLE_OPEN    90u   /* 开窗位(开度 = 100%) */
+#define WINDOW_ANGLE_CLOSED  0    /* 关窗位 */
+#define WINDOW_ANGLE_OPEN    90   /* 开窗位(开度 = 100%) */
 
 void servo_init(void);              /* 50Hz 初始化,上电即输出关窗位脉宽 */
 void servo_set_angle(uint8_t deg);  /* 设定角度 0~180°,超界截断 */

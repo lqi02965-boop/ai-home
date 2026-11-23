@@ -6,8 +6,8 @@
 #define DHT11_PIN    GPIO_Pin_10
 #define DHT11_RCC    RCC_APB2Periph_GPIOB
 
-#define DHT11_TIMEOUT_US   200u    /* 等待翻转超时上限(µs),给足余量 */
-#define DHT11_SAMPLE_US    40u     /* 位采样点:0 的高 26~28µs 已回落,1 的高 70µs 仍高 */
+#define DHT11_TIMEOUT_US   200    /* 等待翻转超时上限(µs),给足余量 */
+#define DHT11_SAMPLE_US    40     /* 位采样点:0 的高 26~28µs 已回落,1 的高 70µs 仍高 */
 /* ============================================================
  * DHT11 温湿度传感器(单总线半双工)
  *

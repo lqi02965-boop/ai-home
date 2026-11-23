@@ -60,5 +60,5 @@ uint8_t led_state(uint8_t id)
     if (id >= LED_NUM) {
         return 0;
     }
-    return (LED_PORT->IDR & s_room_mask[id]) ? 1u : 0u;
+    return (LED_PORT->IDR & s_room_mask[id]) ? 1 : 0;
 }

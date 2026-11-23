@@ -165,7 +165,7 @@ static uint8_t publish_state(const dht11_data_t *d)
         wstate = "open";
     }
     if (WINDOW_ANGLE_OPEN > WINDOW_ANGLE_CLOSED) {
-        wpos = (uint8_t)((uint32_t)(ang - WINDOW_ANGLE_CLOSED) * 100u
+        wpos = (uint8_t)((uint32_t)(ang - WINDOW_ANGLE_CLOSED) * 100
                          / (WINDOW_ANGLE_OPEN - WINDOW_ANGLE_CLOSED));
     }
     if (stepper_busy()) {
@@ -186,8 +186,8 @@ static uint8_t publish_state(const dht11_data_t *d)
              led_state(LED_LIVING), led_state(LED_KITCHEN),
              led_state(LED_BATH), led_state(LED_BED),
              wstate, wpos, cstate, cpos,
-             (fan_state() == FAN_CW || fan_state() == FAN_CCW) ? 1u : 0u,
-             (fan_state() == FAN_CCW) ? 0u : 1u,
+             (fan_state() == FAN_CW || fan_state() == FAN_CCW) ? 1 : 0,
+             (fan_state() == FAN_CCW) ? 0 : 1,
              fan_speed_pct());
     return Net_Publish(json);
 }
