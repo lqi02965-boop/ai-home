@@ -1,0 +1,12 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "appEndpoint": "INSTANCE.st1.iotda-app.cn-north-4.myhuaweicloud.com",
+  "projectId": "your-project-id",
+  "domainName": "your-account-name",
+  "iamUser": "your-iam-user",
+  "iamPass": "your-iam-password",
+  "deviceId": "your-device-id",
+  "serviceId": "AIHome",
+  "gatewayToken": "random-local-gateway-token"
+}

@@ -3,9 +3,14 @@
   <!-- 头部:标题 + 连接模式徽标 -->
   <view class="header">
     <view class="title">AI小智 · 全屋智能</view>
-    <view class="badge {{linkMode === 'mock' ? 'badge-mock' : 'badge-cloud'}}">
-      {{linkMode === 'mock' ? '模拟模式' : '云端已连'}}
+    <view class="badge {{linkMode === 'mock' || !connection.online ? 'badge-mock' : 'badge-cloud'}}">
+      {{linkMode === 'mock' ? '模拟模式' : connection.text}}
     </view>
+  </view>
+
+  <view wx:if="linkMode === 'cloud'" class="connection-note">
+    华为云 IoTDA · {{connection.connected ? '已连接云平台' : '请确认电脑网关已启动'}}
+    <text wx:if="connection.error">（{{connection.error}}）</text>
   </view>
 
   <!-- 温湿度 -->

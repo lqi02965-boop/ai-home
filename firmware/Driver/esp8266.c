@@ -18,7 +18,7 @@
  *   - 中断:USART1_IRQHandler(直接覆盖启动文件弱符号)
  *   - 日志:printf 改 net_log(vsnprintf + 调试串口),不依赖重定向
  *   - 下行接口:Net_GetCommand(灯专用解析)→ Net_GetDownlink(通用载荷指针)
- *   - 华为云专属的命令回执移除(本项目协议:状态上报即回执)
+ *   - 主题由 config.h 统一配置,当前适配华为云 IoTDA 系统主题
  *
  * ★ 云端命令收不到的根因与修法(植保实测定位,移植时保留):
  *   AT 回显与下行报文分缓冲;判据用"距最后字节空闲 >120ms";
@@ -39,6 +39,7 @@ static volatile uint16_t ipd_len = 0;
 static volatile uint32_t ipd_last_ms = 0;
 
 static char     down_buf[DOWN_BUF_SIZE];    /* 载荷副本(0x00→'.' 文本化,NUL 结尾) */
+static char     down_request_id[65];        /* IoTDA 命令主题里的 request_id */
 
 /* 统计量(排查丢字节用) */
 static volatile uint32_t rx_total = 0, ore_total = 0, ipd_total = 0;
@@ -509,7 +510,7 @@ static void dump_ipd(uint16_t n)
 
 /* 主循环轮询: 下行报文完整且空闲后, 复制载荷交付上层
  * 返回 1 = *payload 指向 NUL 结尾的文本载荷(下一次调用前有效) */
-uint8_t Net_GetDownlink(const char **payload, uint16_t *plen)
+uint8_t Net_GetDownlink(const char **payload, uint16_t *plen, const char **request_id)
 {
     uint16_t pend, pstart = 0;
     uint8_t  parsed = 0;
@@ -518,6 +519,8 @@ uint8_t Net_GetDownlink(const char **payload, uint16_t *plen)
 
     *payload = NULL;
     *plen = 0;
+    *request_id = NULL;
+    down_request_id[0] = '\0';
 
     if (ipd_len == 0)
         return 0;
@@ -539,11 +542,31 @@ uint8_t Net_GetDownlink(const char **payload, uint16_t *plen)
         if (q < pend) q++;
         if (q + 2 <= pend)
         {
+            uint16_t topic_start, topic_end, k;
+            static const char rid_key[] = "request_id=";
+            const uint16_t rid_key_len = (uint16_t)(sizeof(rid_key) - 1);
+
             tl = (uint16_t)(((uint16_t)ipd_buf[q] << 8) | ipd_buf[q + 1]);
             q += 2;
+            topic_start = q;
+            topic_end = (uint16_t)(q + tl);
             if ((uint32_t)q + tl <= pend)
             {
-                pstart = (uint16_t)(q + tl);
+                /* IoTDA 命令 request_id 位于 MQTT topic,不在 JSON 载荷里。 */
+                for (k = topic_start; k + rid_key_len <= topic_end; k++)
+                {
+                    if (memcmp(&ipd_buf[k], rid_key, rid_key_len) == 0)
+                    {
+                        uint16_t src = (uint16_t)(k + rid_key_len);
+                        uint16_t dst = 0;
+                        while (src < topic_end && dst < sizeof(down_request_id) - 1)
+                            down_request_id[dst++] = (char)ipd_buf[src++];
+                        down_request_id[dst] = '\0';
+                        break;
+                    }
+                }
+
+                pstart = topic_end;
                 if ((ipd_buf[0] & 0x06) != 0)            /* QoS>0 还有 2 字节报文 ID */
                     pstart += 2;
                 parsed = 1;
@@ -570,12 +593,47 @@ uint8_t Net_GetDownlink(const char **payload, uint16_t *plen)
 
     *payload = down_buf;
     *plen = n;
+    if (down_request_id[0] != '\0')
+        *request_id = down_request_id;
     return 1;
+}
+
+uint8_t Net_CommandReply(const char *request_id, uint8_t result_code)
+{
+    char topic[160];
+    char json[96];
+    uint8_t pkt[320];
+    int topic_len, json_len;
+    uint16_t len;
+
+    if (request_id == NULL || request_id[0] == '\0')
+        return 0;       /* 旧版自定义主题没有 request_id,无需 IoTDA 回执 */
+
+    topic_len = snprintf(topic, sizeof(topic),
+                         "$oc/devices/%s/sys/commands/response/request_id=%s",
+                         MQTT_USERNAME, request_id);
+    json_len = snprintf(json, sizeof(json),
+                        "{\"result_code\":%u,\"response_name\":\"COMMAND_RESPONSE\","
+                        "\"paras\":{}}", result_code);
+    if (topic_len < 0 || topic_len >= (int)sizeof(topic)
+        || json_len < 0 || json_len >= (int)sizeof(json))
+    {
+        net_log("[net] command reply overflow\r\n");
+        return 1;
+    }
+
+    len = MQTT_BuildPublish(pkt, topic, json);
+    if (net_mqtt_send(pkt, len) != 0)
+    {
+        net_log("[net] command reply fail\r\n");
+        return 1;
+    }
+    return 0;
 }
 
 uint8_t Net_Publish(const char *json)
 {
-    uint8_t pkt[288];
+    uint8_t pkt[512];   /* IoTDA services/properties 外层会增加约 55 字节 */
     uint16_t len = MQTT_BuildPublish(pkt, MQTT_TOPIC_PUB, json);
     if (net_mqtt_send(pkt, len) != 0)
     {

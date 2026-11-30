@@ -36,6 +36,11 @@ async function waitCurtain(mp, target, timeoutMs) {
 (async () => {
   const mp = await automator.connect({ wsEndpoint: 'ws://localhost:9420' });
 
+  if ((await data(mp)).linkMode !== 'mock') {
+    mp.disconnect();
+    throw new Error('此脚本只允许 mock 模式，cloud 模式请用 cloud-check.js 只读验收');
+  }
+
   // 1) 四灯全开(幂等)
   await setLed(mp, 0, true);
   await setLed(mp, 1, true);

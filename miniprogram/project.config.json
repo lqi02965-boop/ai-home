@@ -1,5 +1,5 @@
 {
-  "description": "AI小智全屋智能 · 小程序端(首版:模拟模式)",
+  "description": "AI小智全屋智能 · 华为云IoTDA控制端",
   "packOptions": {
     "ignore": [
       { "type": "folder", "value": "docs" }

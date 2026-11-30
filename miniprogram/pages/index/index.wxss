@@ -2,6 +2,8 @@
   padding: 24rpx 24rpx 60rpx;
 }
 
+.connection-note { color: #9fb0c3; font-size: 23rpx; margin: 0 8rpx 24rpx; }
+
 /* 头部 */
 .header {
   display: flex;

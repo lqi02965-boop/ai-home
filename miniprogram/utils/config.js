@@ -1,19 +1,11 @@
-// 全局配置:连接模式与云端参数
+// 全局配置：小程序 -> 本机网关 -> 华为云 IoTDA 应用侧 HTTPS API
+let local = {};
+try { local = require('./cloud.local.js'); } catch (e) { /* 默认开发地址 */ }
 module.exports = {
-  // 'mock'  = 本地模拟设备(当前默认,UI 全功能可操作)
-  // 'cloud' = 云端 MQTT over WebSocket(M3 接,平台定后填写 cloud 字段并把 linkMode 改为 'cloud')
-  linkMode: 'mock',
+  // 仅显式设为 mock 才运行模拟器；cloud 失败不会回落 mock。
+  linkMode: 'cloud',
 
-  cloud: {
-    // TODO(M3): 云平台三选一后填写
-    //   巴法云:  wss://bemfa.com:9443/...   (MQTT over WSS)
-    //   OneNET:  平台提供的 WSS 接入点
-    //   自建:    EMQX/Mosquitto 的 WSS 端口
-    wssUrl: '',
-    cmdTopic: 'aihome/cmd',     // 小程序 → 设备(下行指令)
-    stateTopic: 'aihome/state', // 设备 → 小程序(上行状态,周期 5s + 指令回执)
-    username: '',
-    password: '',
-    clientId: 'aihome-mp'
-  }
+  cloud: Object.assign({ baseUrl: 'http://127.0.0.1:8787', token: '', pollMs: 5000,
+    // 本地 cloud.local.js 覆盖地址与受限网关令牌。
+  }, local)
 };

@@ -1,7 +1,7 @@
 # 通信协议 v1(小程序 ↔ 云端 ↔ STM32)
 
 > 立项书 §5 约定"统一键值/JSON 帧、上下行同构",本文为其 v1 定稿。
-> MQTT 主题:`aihome/cmd`(下行指令)/ `aihome/state`(上行状态),可经 `utils/config.js` 改。
+> 本文的 state/cmd 为业务对象。2026-11-25：小程序以 HTTP 调应用网关，网关读取 IoTDA shadow 并下发同步 commands；设备侧使用 IoTDA `$oc/devices/{device_id}/sys/...` Topic。下述 `aihome/cmd` / `aihome/state` 名称保留为最初协议的历史说明。
 
 ## 一、上行状态帧(`aihome/state`,设备 → 云端 → 小程序)
 

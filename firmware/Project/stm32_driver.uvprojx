@@ -394,6 +394,16 @@
           <GroupName>Driver</GroupName>
           <Files>
             <File>
+              <FileName>desktop_control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\desktop_control.c</FilePath>
+            </File>
+            <File>
+              <FileName>window_motion.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Driver\window_motion.c</FilePath>
+            </File>
+            <File>
               <FileName>led.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Driver\led.c</FilePath>

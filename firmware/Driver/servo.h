@@ -4,7 +4,9 @@
 #include "stm32f10x.h"
 
 /* ============================================================
- * SG90 舵机驱动(F3 智能开窗)
+ * 舵机底层 PWM 驱动(F3 智能开窗)
+ * 实物已确认 360°连续旋转型：桌面控制使用 window_motion 限时正反转。
+ * 下述角度映射仅供旧位置型接口，不适用于当前实物。
  *
  * 引脚(立项书 §9.1 已登记):
  *   信号 = PA6 —— TIM3_CH1 PWM 输出,50Hz,默认映射无需 remap
@@ -25,8 +27,11 @@
 #define WINDOW_ANGLE_CLOSED  0    /* 关窗位 */
 #define WINDOW_ANGLE_OPEN    90   /* 开窗位(开度 = 100%) */
 
-void servo_init(void);              /* 50Hz 初始化,上电即输出关窗位脉宽 */
-void servo_set_angle(uint8_t deg);  /* 设定角度 0~180°,超界截断 */
+void servo_init(void);              /* 上电关闭 PWM、PA6 拉低;逻辑关窗,不自动机械归位 */
+void servo_set_angle(uint8_t deg);  /* 收到指令后启用 50Hz PWM;角度 0~180°,超界截断 */
 uint8_t servo_angle(void);          /* 当前角度(供上报/换算窗开度) */
+void servo_disable(void);          /* 关闭控制脉冲，不代表物理断电或关窗 */
+uint8_t servo_enabled(void);
+void servo_pulse_us(uint16_t pulse_us); /* 低层脉宽接口；360°舵机使用 window_motion 限时控制 */
 
 #endif /* __SERVO_H */

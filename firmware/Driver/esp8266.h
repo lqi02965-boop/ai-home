@@ -13,14 +13,16 @@
  *
  * 接口:
  *   Net_Init(ssid, pass)          阻塞组网:WiFi→TCP→MQTT 登录→订阅(自动重试)
- *   Net_GetDownlink(&p,&len)      主循环轮询:1=有完整下行载荷(已文本化)
- *   Net_Publish(json)             发布 json 到 MQTT_TOPIC_PUB
+ *   Net_GetDownlink(&p,&len,&rid) 主循环轮询:1=有完整下行载荷和 request_id
+ *   Net_CommandReply(rid,code)    回复 IoTDA 同步命令执行结果
+ *   Net_Publish(json)             发布 IoTDA 属性 JSON 到 MQTT_TOPIC_PUB
  *   Net_Heartbeat()               PINGREQ 保活
  *   Net_PrintStats()              诊断统计
  * ============================================================ */
 
 void Net_Init(const char *ssid, const char *pass);
-uint8_t Net_GetDownlink(const char **payload, uint16_t *plen);
+uint8_t Net_GetDownlink(const char **payload, uint16_t *plen, const char **request_id);
+uint8_t Net_CommandReply(const char *request_id, uint8_t result_code);
 uint8_t Net_Publish(const char *json);
 uint8_t Net_Heartbeat(void);
 void Net_PrintStats(void);

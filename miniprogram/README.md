@@ -1,7 +1,6 @@
 # AI小智全屋智能 · 小程序端
 
-首版(v0.1):**模拟模式**——内置本地模拟设备,全部控件可操作,温湿度自动缓变;
-云端链路留好适配位,M3 云平台定稿后填配置即接。
+当前默认 **cloud 模式**：通过本机应用网关接入华为云 IoTDA，读取真实设备影子、下发七类命令。模拟器保留，需手动设 `linkMode: 'mock'` 才启用。`preview.html` 仍是独立模拟展示页。
 
 ## 快速查看
 
@@ -29,11 +28,13 @@
 | 通风建议 | 开窗(F3) + 风扇(F5) 联动 | 按温湿度五档建议是否开窗+风扇转速,点「一键执行」自动下发指令(F8 首片,阈值见 utils/advisor.js) |
 | 门禁影像 | OV7670(F6) | 占位卡,规划中(挂 ESP32-S3) |
 
-## 接云端(M3 时做)
+## 接华为云 IoTDA（已实现）
 
-1. `utils/config.js`:`linkMode: 'cloud'`,填 `wssUrl/username/password`(巴法云/OneNET/自建 EMQX 任一)
-2. `utils/link.js` 的 cloud 分支:按 TODO 实现 `wx.connectSocket` + MQTT over WSS(CONNECT→SUBSCRIBE state→PUBLISH cmd)
-3. STM32 侧按 [PROTOCOL.md](PROTOCOL.md) 实现收发(组包参考植保 mqtt.c)
+1. 启动网关：仓库根执行 `node server/index.js`。配置与部署见 [网关说明](../server/README.md)。
+2. `utils/cloud.local.js` 填网关 URL 和受限令牌；华为账号密码只放服务端私密配置。
+3. 开发者工具重新编译；手机用真机调试，和电脑处于同一局域网。当前本机 URL 为 `http://192.168.1.137:8787`；发布版需 HTTPS 合法域名。
+4. 状态每 5 秒刷新；设备未上线时显示离线、无首次上报时温湿度为 `--`，不会自动回落 mock。设备上线后可控灯/窗/帘/风扇。
+5. 2026-11-25 已通过真实 IoTDA HTTP 200 和开发者工具页面验收。硬件目前 `INACTIVE`，实际执行器动作待上电验证。
 
 ## 文件结构
 

@@ -1,0 +1,6 @@
+{
+  "name": "aihome-iotda-gateway",
+  "private": true,
+  "scripts": { "start": "node index.js", "test": "node --test test.js" },
+  "engines": { "node": ">=18" }
+}

@@ -7,14 +7,17 @@
  * ============================================================ */
 static const uint8_t s_seq[8] = { 0x1, 0x3, 0x2, 0x6, 0x4, 0xC, 0x8, 0x9 };
 
-#define STEPPER_INTERVAL_MS   2                              /* 拍间隔:500 拍/s */
+#define STEPPER_CREDIT_PER_STEP 200U /* 100%: two 1ms ticks per half-step */
 #define STEPS_PER_REV         4096                           /* 半步拍数/输出圈 */
 #define STEPPER_TRAVEL_STEPS  (STEPS_PER_REV * STEPPER_TRAVEL_REV)
 
-static uint8_t  s_mode    = STEPPER_STOPPED;    /* 当前指令(镜像) */
-static uint16_t s_pos     = 0;                  /* 当前位置(半步拍数,0=关死;行程≤15圈不溢出) */
-static uint8_t  s_idx     = 0;                  /* 八拍表索引 */
-static uint32_t s_last_ms = 0;                  /* 上一拍时刻(g_sys_ms,无符号差值可跨回绕) */
+/* Main commands + SysTick steps: short critical sections protect updates. */
+static volatile uint8_t s_mode = STEPPER_STOPPED;
+static volatile uint16_t s_pos = 0;
+static volatile uint8_t s_idx = 0;
+static volatile uint32_t s_last_ms = 0;
+static volatile uint16_t s_credit = 0;
+static volatile uint8_t s_speed = STEPPER_SPEED_DEFAULT;
 
 extern volatile uint32_t g_sys_ms;              /* main.c SysTick 1ms 节拍 */
 
@@ -45,34 +48,64 @@ void stepper_init(void)
     s_pos  = 0;
     s_idx  = 0;
     s_last_ms = 0;
+    s_credit = 0;
+    s_speed = STEPPER_SPEED_DEFAULT;
     stepper_phases(0);      /* 上电断相,发热为零 */
 }
 
 /* open/close 只改行进方向,由 tick 到拍走;stop 立即断相 */
 void stepper_cmd(stepper_state_e s)
 {
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    if ((s != STEPPER_OPEN && s != STEPPER_CLOSE)
+        || (s == STEPPER_OPEN && s_pos >= STEPPER_TRAVEL_STEPS)
+        || (s == STEPPER_CLOSE && s_pos == 0)) s = STEPPER_STOPPED;
+    if (s_mode != (uint8_t)s) {
+        s_last_ms = g_sys_ms;
+        s_credit = 0;
+    }
     s_mode = (uint8_t)s;
     if (s == STEPPER_STOPPED) {
         stepper_phases(0);
     }
+    __set_PRIMASK(mask);
 }
+
+uint8_t stepper_set_speed(uint32_t pct)
+{
+    uint32_t mask;
+    if (pct < STEPPER_SPEED_MIN || pct > STEPPER_SPEED_MAX) return 1;
+    mask = __get_PRIMASK();
+    __disable_irq();
+    s_speed = (uint8_t)pct;
+    s_credit = 0;
+    s_last_ms = g_sys_ms;
+    __set_PRIMASK(mask);
+    return 0;
+}
+
+uint8_t stepper_speed_pct(void) { return s_speed; }
 
 void stepper_tick(void)
 {
+    uint32_t now = g_sys_ms;
     if (s_mode == STEPPER_STOPPED) {
         return;
     }
+    if (now == s_last_ms) return;
+    /* Accumulate one tick only. After missed ticks, never burst/catch up steps.
+     * Fractional pacing: e.g. 30% alternates 6/7ms rather than rounding to 7. */
+    s_last_ms = now;
+    s_credit = (uint16_t)(s_credit + s_speed);
+    if (s_credit < STEPPER_CREDIT_PER_STEP) return;
+    s_credit = (uint16_t)(s_credit - STEPPER_CREDIT_PER_STEP);
     if ((s_mode == STEPPER_OPEN  && s_pos >= STEPPER_TRAVEL_STEPS) ||
         (s_mode == STEPPER_CLOSE && s_pos == 0)) {
         s_mode = STEPPER_STOPPED;       /* 到行程:断相保持,等待新指令 */
         stepper_phases(0);
         return;
     }
-    if (g_sys_ms - s_last_ms < STEPPER_INTERVAL_MS) {
-        return;
-    }
-    s_last_ms = g_sys_ms;
-
     if (s_mode == STEPPER_OPEN) {
         s_idx = (uint8_t)((s_idx + 1) & 7);
         s_pos++;

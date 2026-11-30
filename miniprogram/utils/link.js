@@ -1,10 +1,12 @@
 // ============================================================
 // 传输层抽象:页面只认 init(onState) / send(cmd),不关心底层
 //  - mock : 本地模拟设备(状态自持、温湿度缓变、窗/帘位置动画)
-//  - cloud: 预留 MQTT over WebSocket 适配位(M3 云平台定后实现)
+//  - cloud: HTTPS 应用网关接华为云 IoTDA（设备影子 + 同步命令）
 // 协议见 miniprogram/PROTOCOL.md(v1)
 // ============================================================
 const config = require('./config.js');
+const { createCloud } = require('./cloud.js');
+let cloud = null;
 
 function emitter() {
   const ls = {};
@@ -63,6 +65,7 @@ function mockRun(ev) {
 
 // 清理:页面 onUnload 时调用,避免定时器在页面销毁后继续跑
 function destroy() {
+  if (cloud) { cloud.destroy(); cloud = null; }
   while (timers.length) clearInterval(timers.pop());
   handlers = null;
 }
@@ -71,20 +74,18 @@ function destroy() {
 let mode = 'mock';
 let handlers = null;
 
-function init(onState) {
+function init(onState, onStatus) {
   // 重复 init(页面重建)先清掉旧定时器,避免多份动画并行
   destroy();
 
   const ev = emitter();
   ev.on('state', onState);
 
-  if (config.linkMode === 'cloud' && config.cloud.wssUrl) {
-    // TODO(M3): wx.connectSocket + MQTT over WSS
-    //   1. CONNECT(config.cloud.username/password/clientId)
-    //   2. SUBSCRIBE(stateTopic)
-    //   3. onMessage: 解析 state 帧 → ev.emit('state', 帧)
-    //   4. send(): PUBLISH(cmdTopic, JSON.stringify(cmd))
-    console.warn('[link] cloud 适配位未实现,回落 mock');
+  if (config.linkMode === 'cloud') {
+    mode = 'cloud';
+    handlers = ev;
+    cloud = createCloud(config.cloud, onState, onStatus);
+    return { mode, state: null };
   }
   mode = 'mock';
   handlers = ev;
@@ -95,6 +96,7 @@ function init(onState) {
 // 下行指令(PROTOCOL.md v1)
 function send(cmd) {
   if (!handlers) return { ok: 0, err: 'not-init' };
+  if (cloud) return cloud.send(cmd);
   switch (cmd.t) {
     case 'led':
       if (!(cmd.room in state.led)) return { ok: 0, err: 'bad-room' };
